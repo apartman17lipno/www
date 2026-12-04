@@ -1027,7 +1027,8 @@ function createPaymentQr_(account, amount, variableSymbol, language) {
     if (prefix === '0') prefix = '';
     if (number === '0' || !number || !bank || !isFinite(amount) || Number(amount) <= 0) return null;
     var paymentLabel = language === 'en' ? 'Booking ' : language === 'de' ? 'Reservierung ' : 'Rezervace ';
-    var params = { accountPrefix: prefix, accountNumber: number, bankCode: bank, amount: Number(amount).toFixed(2), currency: 'CZK', vs: String(variableSymbol || '').replace(/\D/g, '').slice(0, 10), message: paymentLabel + String(variableSymbol || ''), size: '220' };
+    var params = { accountNumber: number, bankCode: bank, amount: Number(amount).toFixed(2), currency: 'CZK', vs: String(variableSymbol || '').replace(/\D/g, '').slice(0, 10), message: paymentLabel + String(variableSymbol || ''), size: '220' };
+    if (prefix) params.accountPrefix = prefix;
     var query = Object.keys(params).map(function(k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); }).join('&');
     var response = UrlFetchApp.fetch('https://api.paylibo.com/paylibo/generator/czech/image?' + query, { muteHttpExceptions: true });
     var responseCode = response.getResponseCode();
