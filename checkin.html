@@ -16,14 +16,17 @@ label{display:grid;gap:5px;margin:10px 0;font-size:.92rem}input,select{font:inhe
 button{font:inherit;border:0;border-radius:999px;padding:12px 20px;background:#1f6f78;color:white;cursor:pointer}
 button:disabled{opacity:.6}.copy-address{margin-top:6px;padding:7px 12px;background:#edf4f2;color:#1f5960;border:1px solid #b9c9c7;font-size:.88rem}#status{margin-top:16px}.error{color:#9b291e}.success{color:#146638}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}@media(max-width:600px){body{padding:12px}.card{padding:18px}.grid{grid-template-columns:1fr}}
+.lang-switch{display:flex;justify-content:flex-end;gap:3px}.lang-switch button{font-size:.8rem;padding:6px 9px;background:transparent;color:#4f6a70;border:1px solid #d3dedc}.lang-switch button[aria-pressed="true"]{background:#12323b;color:#fff}
 </style>
 </head>
 <body><main class="wrap"><section class="card">
+<div class="lang-switch" role="group" aria-label="Jazyk stránky"><button type="button" data-lang="cs" aria-label="Česky">CZ</button><button type="button" data-lang="en" aria-label="Anglicky">EN</button><button type="button" data-lang="de" aria-label="Německy">DE</button></div>
 <h1 id="title">Online check-in</h1>
 <p id="hostCount">Načítám údaje o rezervaci…</p>
 <form id="form" hidden><div id="guests"></div><button id="send" type="submit">Dokončit check-in</button></form>
 <p id="status" role="status"></p>
 </section></main>
+<script src="assets/i18n.js"></script>
 <script>
 (function(){
   var PROD_ENDPOINT='https://script.google.com/macros/s/AKfycbxqNQdGvT4scxO_k0uNsjusx61ivbBodvtGSQCqQwsHtzOn6fPTu6IHN-PEZ7Qisspr9A/exec';
@@ -33,6 +36,7 @@ button:disabled{opacity:.6}.copy-address{margin-top:6px;padding:7px 12px;backgro
   var MAIL='apartman17lipno@gmail.com';
   var params=new URLSearchParams(window.location.search);
   var ID=params.get('id')||'', TOKEN=params.get('token')||'';
+  var I18N=window.CP_I18N||{lang:'cs',t:function(s){return s;}}, T=I18N.t;
   var titleEl=document.getElementById('title'), infoEl=document.getElementById('hostCount'),
       statusEl=document.getElementById('status'), form=document.getElementById('form'),
       box=document.getElementById('guests'), button=document.getElementById('send');
@@ -43,39 +47,39 @@ button:disabled{opacity:.6}.copy-address{margin-top:6px;padding:7px 12px;backgro
       .then(function(r){return r.json();});
   }
   function showError(title,text){
-    titleEl.textContent=title;infoEl.textContent=text;form.hidden=true;
+    titleEl.textContent=T(title);infoEl.textContent=T(text);form.hidden=true;
     statusEl.className='error';
-    statusEl.textContent='Kontakt: '+MAIL;
+    statusEl.textContent=T('Kontakt: ')+MAIL;
   }
 
   function buildForm(info){
     var adults=info.adults, count=info.adults+info.children;
-    var label=count===1?'1 ubytovanou osobu':(count<=4?count+' ubytované osoby':count+' ubytovaných osob');
-    infoEl.textContent='Stav: online check-in čeká na dokončení. Vyplňte prosím údaje za '+label+'. Údaje slouží k evidenci hostů a místního poplatku.';
+    var label=count===1?T('1 ubytovanou osobu'):T('{count} ubytované osoby',{count:count});
+    infoEl.textContent=T('Stav: online check-in čeká na dokončení. Vyplňte prosím údaje za {guests}. Údaje slouží k evidenci hostů a místního poplatku.',{guests:label});
     for(var i=0;i<count;i++){
-      var category=i<adults?'dospělý host':'dítě';
+      var category=T(i<adults?'dospělý host':'dítě');
       var section=document.createElement('section');section.className='guest';
-      var title=document.createElement('h2');title.textContent='Host '+(i+1)+' – '+category;section.appendChild(title);
+      var title=document.createElement('h2');title.textContent=T('Host')+' '+(i+1)+' – '+category;section.appendChild(title);
       var fields=[['firstName','Jméno','text'],['lastName','Příjmení','text'],['birthDate','Datum narození','date'],['address','Adresa trvalého pobytu nebo obdobná adresa v zahraničí','text'],['documentType','Druh dokladu totožnosti','select'],['documentNumber','Číslo dokladu','text'],['citizenship','Občanství','text']];
       var grid=document.createElement('div');grid.className='grid';
       fields.forEach(function(item){
-        var lab=document.createElement('label');lab.textContent=item[1];var input;
+        var lab=document.createElement('label');lab.textContent=T(item[1]);var input;
         if(item[2]==='select'){
           input=document.createElement('select');
           [['','Vyberte doklad'],['Občanský průkaz','Občanský průkaz'],['Cestovní pas','Cestovní pas'],['Pobytový průkaz','Pobytový průkaz'],['Jiný doklad','Jiný doklad']].forEach(function(o){
-            var opt=document.createElement('option');opt.value=o[0];opt.textContent=o[1];input.appendChild(opt);
+            var opt=document.createElement('option');opt.value=o[0];opt.textContent=T(o[1]);input.appendChild(opt);
           });
         }else{input=document.createElement('input');input.type=item[2];}
         input.name=item[0];
-        if(item[0]==='citizenship'){input.setAttribute('autocomplete','off');input.value='ČR';}
+        if(item[0]==='citizenship'){input.setAttribute('autocomplete','off');input.value=I18N.lang==='en'?'Czech Republic':I18N.lang==='de'?'Tschechien':'ČR';}
         var optionalChildDocument=(i>=adults)&&(item[0]==='documentType'||item[0]==='documentNumber');
         input.required=!optionalChildDocument;
-        if(optionalChildDocument)lab.appendChild(document.createTextNode(' (nepovinné)'));
+        if(optionalChildDocument)lab.appendChild(document.createTextNode(T(' (nepovinné)')));
         if(item[0]==='documentNumber')input.maxLength=80;
         if(item[0]==='address')input.maxLength=250;
         lab.appendChild(input);
         if(item[0]==='address'&&i>0){
-          var copy=document.createElement('button');copy.type='button';copy.className='copy-address';copy.textContent='Použít adresu hlavní osoby';
+          var copy=document.createElement('button');copy.type='button';copy.className='copy-address';copy.textContent=T('Použít adresu hlavní osoby');
           copy.addEventListener('click',function(){var first=box.querySelector('.guest input[name="address"]');if(first)input.value=first.value;});
           lab.appendChild(copy);
         }
@@ -92,23 +96,23 @@ button:disabled{opacity:.6}.copy-address{margin-top:6px;padding:7px 12px;backgro
     var entries=Array.prototype.map.call(box.querySelectorAll('.guest'),function(section){
       var obj={};Array.prototype.forEach.call(section.querySelectorAll('input,select'),function(input){obj[input.name]=input.value;});return obj;
     });
-    button.disabled=true;statusEl.className='';statusEl.textContent='Odesílám údaje…';
+    button.disabled=true;statusEl.className='';statusEl.textContent=T('Odesílám údaje…');
     post({action:'checkin',id:ID,token:TOKEN,guests:entries}).then(function(result){
       if(result&&result.ok){
         form.hidden=true;
-        titleEl.textContent='Online check-in byl dokončen';
-        infoEl.textContent='Online check-in byl dokončen.';
+        titleEl.textContent=T('Online check-in byl dokončen');
+        infoEl.textContent=T('Online check-in byl dokončen.');
         statusEl.className='success';
-        statusEl.textContent=result.warning?'E-mail s přístupovým kódem se nepodařilo odeslat; kontaktujte prosím ubytovatele.':'Potvrzení s přístupovým kódem vám přijde e-mailem.';
+        statusEl.textContent=result.warning?T('E-mail s přístupovým kódem se nepodařilo odeslat; kontaktujte prosím ubytovatele.'):T('Potvrzení s přístupovým kódem vám přijde e-mailem.');
         return;
       }
       button.disabled=false;statusEl.className='error';
       var e=result&&result.error;
-      statusEl.textContent=e==='settings'?'Ubytovatel zatím nenastavil přístupový kód. Zkuste to prosím později.':
-        e==='token'?'Odkaz již není platný (mohl být použit nebo vypršel). Kontaktujte nás prosím e-mailem '+MAIL+'.':
-        'Údaje se nepodařilo uložit. Zkontrolujte formulář a zkuste to znovu.';
+      statusEl.textContent=e==='settings'?T('Ubytovatel zatím nenastavil přístupový kód. Zkuste to prosím později.'):
+        e==='token'?T('Odkaz již není platný (mohl být použit nebo vypršel). Kontaktujte nás prosím e-mailem')+' '+MAIL+'.':
+        T('Údaje se nepodařilo uložit. Zkontrolujte formulář a zkuste to znovu.');
     }).catch(function(){
-      button.disabled=false;statusEl.className='error';statusEl.textContent='Spojení se nepodařilo. Zkuste to prosím znovu.';
+      button.disabled=false;statusEl.className='error';statusEl.textContent=T('Spojení se nepodařilo. Zkuste to prosím znovu.');
     });
   });
 

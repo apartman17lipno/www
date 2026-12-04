@@ -43,8 +43,12 @@ nav a:hover{color:var(--ink)}
 .btn{display:inline-block;background:var(--accent);color:var(--accent-ink);padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:600;border:0;font:600 1rem var(--sans);cursor:pointer}
 .btn:hover{filter:brightness(1.08)}
 .btn.ghost{background:transparent;color:inherit;border:1.5px solid currentColor}
+.lang-switch{display:flex;gap:3px;flex:0 0 auto}
+.lang-switch button{border:1px solid var(--line);border-radius:6px;padding:5px 7px;background:transparent;color:var(--muted);font:600 .78rem var(--sans);cursor:pointer}
+.lang-switch button[aria-pressed="true"]{background:var(--deep);border-color:var(--deep);color:#EAF3F2}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 @media(max-width:760px){nav{display:none}}
+@media(max-width:520px){header .wrap{gap:8px;padding-left:14px;padding-right:14px}.logo{font-size:1.02rem;white-space:nowrap}header .btn{padding:8px 9px;font-size:.82rem}.lang-switch{gap:1px}.lang-switch button{padding:4px 4px;font-size:.68rem}}
 
 /* hero */
 .hero{position:relative;min-height:min(88vh,760px);display:flex;align-items:flex-end;color:#fff;background:linear-gradient(180deg,rgba(8,30,38,.25) 0%,rgba(8,30,38,.78) 100%),var(--hero) center/cover no-repeat;padding:0}
