@@ -1030,8 +1030,9 @@ function createPaymentQr_(account, amount, variableSymbol, language) {
     var params = { accountPrefix: prefix, accountNumber: number, bankCode: bank, amount: Number(amount).toFixed(2), currency: 'CZK', vs: String(variableSymbol || '').replace(/\D/g, '').slice(0, 10), message: paymentLabel + String(variableSymbol || ''), size: '220' };
     var query = Object.keys(params).map(function(k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); }).join('&');
     var response = UrlFetchApp.fetch('https://api.paylibo.com/paylibo/generator/czech/image?' + query, { muteHttpExceptions: true });
-    if (response.getResponseCode() !== 200 || !/^image\/png/i.test(response.getHeaders()['Content-Type'] || '')) return null;
-    return response.getBlob().setName('qr-platba.png');
+    var headers = response.getHeaders(), contentType = String(headers['Content-Type'] || headers['content-type'] || '');
+    if (response.getResponseCode() !== 200 || !/^(?:application|image)\/png(?:\s*;|$)/i.test(contentType)) return null;
+    return response.getBlob().setContentType('image/png').setName('qr-platba.png');
   } catch (err) { return null; }
 }
 
