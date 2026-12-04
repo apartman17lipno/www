@@ -1030,10 +1030,21 @@ function createPaymentQr_(account, amount, variableSymbol, language) {
     var params = { accountPrefix: prefix, accountNumber: number, bankCode: bank, amount: Number(amount).toFixed(2), currency: 'CZK', vs: String(variableSymbol || '').replace(/\D/g, '').slice(0, 10), message: paymentLabel + String(variableSymbol || ''), size: '220' };
     var query = Object.keys(params).map(function(k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); }).join('&');
     var response = UrlFetchApp.fetch('https://api.paylibo.com/paylibo/generator/czech/image?' + query, { muteHttpExceptions: true });
-    var headers = response.getHeaders(), contentType = String(headers['Content-Type'] || headers['content-type'] || '');
-    if (response.getResponseCode() !== 200 || !/^(?:application|image)\/png(?:\s*;|$)/i.test(contentType)) return null;
+    var responseCode = response.getResponseCode();
+    if (responseCode !== 200) {
+      console.warn('Payment QR generation failed: HTTP ' + responseCode);
+      return null;
+    }
+    var content = response.getContent(), pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
+    if (!content || content.length < pngSignature.length || !pngSignature.every(function(byte, index) { return (content[index] & 255) === byte; })) {
+      console.warn('Payment QR generation failed: response was not a PNG image');
+      return null;
+    }
     return response.getBlob().setContentType('image/png').setName('qr-platba.png');
-  } catch (err) { return null; }
+  } catch (err) {
+    console.error('Payment QR generation failed: ' + String(err).slice(0, 200));
+    return null;
+  }
 }
 
 function sendLifecycleEmail_(ev, meta, stage, manual, actor) {
@@ -1078,6 +1089,7 @@ function sendLifecycleEmail_(ev, meta, stage, manual, actor) {
     var qr = (stage === 'deposit' || stage === 'balance') ? createPaymentQr_(settings.bankAccount, stage === 'deposit' ? Math.max(0, Number(meta.pricing.deposit || 0) - totalPaid_(meta)) : Math.max(0, Number(meta.pricing.total || 0) - totalPaid_(meta)), meta.reservationNumber, language) : null;
     var emailOptions = { to: meta.email, replyTo: OWNER, name: 'Apartmán Costa Plana', subject: mail.subject, body: mail.body };
     if (qr) {
+      emailOptions.attachments = [qr.copyBlob().setContentType('image/png').setName('qr-platba.png')];
       var signature = '\n\n' + emailFooter_(language);
       var markerAt = mail.body.lastIndexOf(signature);
       var beforeSignature = markerAt >= 0 ? mail.body.slice(0, markerAt) : mail.body;
@@ -1085,7 +1097,9 @@ function sendLifecycleEmail_(ev, meta, stage, manual, actor) {
       emailOptions.htmlBody = '<div style="font-family:Arial,sans-serif;white-space:pre-line">' + esc(beforeSignature) +
         '<br><br><strong>' + esc(language === 'en' ? 'QR payment' : language === 'de' ? 'QR-Zahlung' : 'QR platba') + '</strong><br><img src="cid:paymentQr" alt="' + esc(language === 'en' ? 'Payment QR code' : language === 'de' ? 'QR-Code für die Zahlung' : 'QR kód pro platbu') + '" width="220" height="220">' +
         signatureHtml + '</div>';
-      emailOptions.inlineImages = { paymentQr: qr };
+      emailOptions.inlineImages = { paymentQr: qr.copyBlob().setContentType('image/png').setName('qr-platba.png') };
+    } else if (stage === 'deposit' || stage === 'balance') {
+      addHistory_(meta, 'QR kód platby se nepodařilo vytvořit', actor, { stage: stage });
     }
     MailApp.sendEmail(emailOptions);
     var sentAt = new Date().toISOString();
