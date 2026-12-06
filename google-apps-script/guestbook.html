@@ -22,7 +22,7 @@
   <h1>Evidenční kniha hostů – poplatek z pobytu</h1>
   <p class="meta">Apartmán 17 – Costa Plana · období pobytu: <?= periodFrom ?> až <?= periodTo ?> · vygenerováno: <?= generatedAt ?> · záznamů: <?= entries.length ?></p>
   <? if (incompleteGuests) { ?>
-    <p class="warning"><strong>Kontrola údajů:</strong> u <?= incompleteGuests ?> hostů chybí některý evidovaný údaj. Neúplné záznamy jsou zvýrazněné a označené v posledním sloupci.</p>
+    <p class="warning"><strong>Kontrola údajů:</strong> u <?= incompleteGuests ?> <?= incompleteGuests === 1 ? 'hosta' : 'hostů' ?> chybí některý evidovaný údaj. Neúplné záznamy jsou zvýrazněné a označené v posledním sloupci.</p>
   <? } ?>
   <table>
     <thead>

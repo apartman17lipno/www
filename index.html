@@ -15,7 +15,7 @@
 <header>
   <div class="wrap">
     <a class="logo" href="#top">Costa Plana</a>
-    <nav aria-label="Hlavní navigace">
+    <nav id="main-nav" aria-label="Hlavní navigace">
       <a href="#apartman">O apartmánu</a>
       <a href="#vybaveni">Vybavení</a>
       <a href="#lokalita">Lokalita</a>
@@ -27,6 +27,7 @@
       <button type="button" data-lang="en" aria-label="Anglicky">EN</button>
       <button type="button" data-lang="de" aria-label="Německy">DE</button>
     </div>
+    <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Menu">☰</button>
     <a class="btn" href="#rezervace">Rezervovat</a>
   </div>
 </header>
@@ -52,7 +53,7 @@
       <figure class="gallery-item"><button class="gallery-open" type="button" data-full="assets/kuchyne.jpg" data-caption="Kuchyňská linka s lednicí a mikrovlnkou"><img src="assets/kuchyne.jpg" alt="Kuchyňská linka s lednicí a mikrovlnkou" loading="lazy"><span class="zoom-hint">Zvětšit</span></button><figcaption>Kuchyňská linka s lednicí a mikrovlnkou</figcaption></figure>
       <figure class="gallery-item"><button class="gallery-open" type="button" data-full="assets/koupelna-policka.jpg" data-caption="Koupelna s dřevěnou poličkou"><img src="assets/koupelna-policka.jpg" alt="Koupelna s dřevěnou poličkou" loading="lazy"><span class="zoom-hint">Zvětšit</span></button><figcaption>Koupelna s dřevěnou poličkou</figcaption></figure>
       <figure class="gallery-item"><button class="gallery-open" type="button" data-full="assets/koupelna.jpg" data-caption="Koupelna se sprchovým koutem"><img src="assets/koupelna.jpg" alt="Koupelna se sprchovým koutem" loading="lazy"><span class="zoom-hint">Zvětšit</span></button><figcaption>Koupelna se sprchovým koutem</figcaption></figure>
-      <figure class="gallery-item"><button class="gallery-open" type="button" data-full="assets/vstup.jpg" data-caption="Soukromá koje pro kola a další vybavení"><img src="assets/vstup.jpg" alt="Soukromá koje pro kola a další vybavení" loading="lazy"><span class="zoom-hint">Zvětšit</span></button><figcaption>Soukromá koje pro kola a další vybavení</figcaption></figure>
+      <figure class="gallery-item"><button class="gallery-open" type="button" data-full="assets/vstup.jpg" data-caption="Soukromá kóje pro kola a další vybavení"><img src="assets/vstup.jpg" alt="Soukromá kóje pro kola a další vybavení" loading="lazy"><span class="zoom-hint">Zvětšit</span></button><figcaption>Soukromá kóje pro kola a další vybavení</figcaption></figure>
       <figure class="gallery-item"><button class="gallery-open" type="button" data-full="assets/vstup-apartmanu.jpg" data-caption="Vstup do apartmánu"><img src="assets/vstup-apartmanu.jpg" alt="Vstup do apartmánu" loading="lazy"><span class="zoom-hint">Zvětšit</span></button><figcaption>Vstup do apartmánu</figcaption></figure>
       <figure class="gallery-item floorplan-item"><button class="gallery-open" type="button" data-full="assets/pudorys-apartmanu.jpg" data-caption="Půdorys apartmánu" data-crop="plan"><img src="assets/pudorys-apartmanu.jpg" alt="Půdorys apartmánu" loading="lazy"><span class="zoom-hint">Zvětšit</span></button><figcaption>Půdorys apartmánu</figcaption></figure>
     
@@ -62,7 +63,7 @@
       <p>Ranní káva s výhledem na hladinu. Dlouhé procházky podél břehu. Večery, které nikam nespěchají. V Černé v Pošumaví najdete prostor vypnout a být spolu.</p>
       <p>Světlý obývací prostor s plně vybavenou kuchyní nabízí pohodlné zázemí pro dovolenou. Letní kino je vzdálené jen 100 metrů a přímo v domě najdete restauraci s terasou a výhledem na Lipno.</p>
       <h2 id="vybaveni" class="amenities-title">Dovolená bez starostí.</h2>
-      <p class="lead">Malé detaily - velké pohodlí.</p>
+      <p class="lead">Malé detaily – velké pohodlí.</p>
       <div class="amenities-list">
         <div><h3>Výhled na Lipno</h3><p>Hladina jezera jako kulisa vašeho pobytu.</p></div>
         <div><h3>Restaurace přímo v budově</h3><p>Dobré jídlo a pití hned v domě, bez cestování.</p></div>
@@ -147,7 +148,7 @@
           <fieldset class="full opts"><legend>Pro děti</legend><label class="chk"><input type="checkbox" id="f-cot"> Dětská postýlka</label><label class="chk"><input type="checkbox" id="f-chair"> Dětská židlička</label></fieldset>
           <label class="full">Zpráva<textarea id="f-msg"></textarea></label>
           <label class="full">Váš e-mail<input type="email" id="f-mail" required autocomplete="email"></label>
-          <div class="full"><button class="btn" type="submit">Odeslat rezervaci</button></div>
+          <div class="full"><button class="btn" type="submit">Odeslat poptávku</button></div>
         </div>
       </form>
     </div>
