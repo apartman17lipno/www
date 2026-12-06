@@ -506,13 +506,13 @@ function rejectionEmail_(language, fromIso, toIso, brief) {
   var from = emailDate_(fromIso, language), to = emailDate_(toIso, language);
   if (language === 'en') return { subject: 'Reservation request – Apartment 17', body:
     'Hello,\n\nthank you for your interest in Apartment 17. Unfortunately, we could not approve your requested stay for ' + from + ' – ' + to + '.' +
-    '\n\nIf you are still interested, please reply to this email. We will try to find another date or a different solution that works for you.\n\n' + emailFooter_(language) };
+    ' If you are still interested, please reply to this email. We will try to find another date or a different solution that works for you.\n\n' + emailFooter_(language) };
   if (language === 'de') return { subject: 'Buchungsanfrage – Apartment 17', body:
     'Guten Tag,\n\nvielen Dank für Ihr Interesse am Apartment 17. Leider konnten wir Ihre Buchungsanfrage für den Zeitraum ' + from + ' – ' + to + ' nicht bestätigen.' +
-    '\n\nWenn Sie weiterhin Interesse haben, antworten Sie bitte auf diese E-Mail. Wir versuchen, einen anderen Zeitraum oder eine passende Lösung für Sie zu finden.\n\n' + emailFooter_(language) };
+    ' Wenn Sie weiterhin Interesse haben, antworten Sie bitte auf diese E-Mail. Wir versuchen, einen anderen Zeitraum oder eine passende Lösung für Sie zu finden.\n\n' + emailFooter_(language) };
   return { subject: brief ? 'Rezervace termínu – Apartmán 17' : 'Poptávka termínu – Apartmán 17', body:
     'Dobrý den,\n\nděkujeme za váš zájem o Apartmán 17. Požadovanou rezervaci v termínu ' + from + ' – ' + to +
-    ' se nám bohužel nepodařilo schválit.' + '\n\nPokud máte o pobyt stále zájem, ozvěte se nám prosím odpovědí na tento e-mail. Zkusíme společně najít jiný termín nebo vhodné řešení.\n\n' + emailFooter_(language) };
+    ' se nám bohužel nepodařilo schválit. Pokud máte o pobyt stále zájem, ozvěte se nám prosím odpovědí na tento e-mail. Zkusíme společně najít jiný termín nebo vhodné řešení.\n\n' + emailFooter_(language) };
 }
 
 function eventInfo(ev) {
