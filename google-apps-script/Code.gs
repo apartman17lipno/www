@@ -432,7 +432,7 @@ function validatePrices(p) {
 // ================= Události (interní, voláno jen z administrace) =================
 function peopleText_(adults, children) {
   return adults + (adults === 1 ? ' dospělá osoba' : ' dospělé osoby') + ', ' +
-         children + (children === 1 ? ' dítě' : ' děti');
+         children + (children === 1 ? ' dítě' : children >= 2 && children <= 4 ? ' děti' : ' dětí');
 }
 
 function reservationLanguage_(meta) {
@@ -515,10 +515,10 @@ function rejectionEmail_(language, fromIso, toIso, brief) {
   var from = emailDate_(fromIso, language), to = emailDate_(toIso, language);
   var footer = emailFooter_(language);
   if (language === 'en') return { subject: 'Reservation request – Apartment 17', body:
-    'Hello,\nThank you for your interest in Apartment 17. Unfortunately, we could not approve your requested stay for ' + from + ' – ' + to + '.' +
+    'Hello,\nthank you for your interest in Apartment 17. Unfortunately, we could not approve your requested stay for ' + from + ' – ' + to + '.' +
     '\nIf you are still interested, please reply to this email. We will try to find another date or a different solution that works for you.\n' + footer };
   if (language === 'de') return { subject: 'Buchungsanfrage – Apartment 17', body:
-    'Guten Tag,\nVielen Dank für Ihr Interesse am Apartment 17. Leider konnten wir Ihre Buchungsanfrage für den Zeitraum ' + from + ' – ' + to + ' nicht bestätigen.' +
+    'Guten Tag,\nvielen Dank für Ihr Interesse am Apartment 17. Leider konnten wir Ihre Buchungsanfrage für den Zeitraum ' + from + ' – ' + to + ' nicht bestätigen.' +
     '\nWenn Sie weiterhin Interesse haben, antworten Sie bitte auf diese E-Mail. Wir versuchen, einen anderen Zeitraum oder eine passende Lösung für Sie zu finden.\n' + footer };
   return { subject: brief ? 'Rezervace termínu – Apartmán 17' : 'Poptávka termínu – Apartmán 17', body:
     'Dobrý den,\nděkujeme za váš zájem o Apartmán 17. Požadovanou rezervaci v termínu ' + from + ' – ' + to +
@@ -668,7 +668,7 @@ function adminApprove_(id, actor) {
     if (!settings.bankAccount) return { ok: false, error: 'settings' };
     var tz = getCal().getTimeZone();
     var arrival = Utilities.formatDate(ev.getStartTime(), tz, 'yyyy-MM-dd');
-    var paymentStage = daysUntil_(arrival, tz) <= 14 ? 'balance' : 'deposit';
+    var paymentStage = daysUntil_(arrival, tz) < 14 ? 'balance' : 'deposit';
     meta.approvedAt = new Date().toISOString(); meta.status = paymentStage === 'balance' ? 'Čeká na platbu' : 'Čeká na zálohu';
     addHistory_(meta, 'Schválení rezervace', actor, { status: meta.status, firstPaymentRequest: paymentStage });
     ev.setTitle('Rezervace: ' + (meta.email || 'host')); ev.setColor(CalendarApp.EventColor.GREEN);
@@ -887,12 +887,12 @@ function processReservationLifecycle() {
           meta.status === 'Online check-in dokončen' || meta.status === 'Pobyt ukončen') return;
       var arrival = Utilities.formatDate(ev.getStartTime(), tz, 'yyyy-MM-dd');
       var days = daysUntil_(arrival, tz);
-      if (days > 0 && days <= 14 && totalPaid_(meta) < Number(meta.pricing.total || 0) &&
+      if (days >= 0 && days < 14 && totalPaid_(meta) < Number(meta.pricing.total || 0) &&
           !(meta.notifications && meta.notifications.balance)) {
         sendLifecycleEmail_(ev, meta, 'balance', false, 'automatizace');
         meta = readReservationMeta_(ev);
       }
-      if (days > 0 && days <= 3 && totalPaid_(meta) >= Number(meta.pricing.total || 0) &&
+      if (days >= 0 && days <= 3 && totalPaid_(meta) >= Number(meta.pricing.total || 0) &&
           meta.status === 'Zaplacená' && !(meta.notifications && meta.notifications.checkin)) {
         sendLifecycleEmail_(ev, meta, 'checkin', false, 'automatizace');
       }
@@ -1022,7 +1022,7 @@ function lifecycleEmailBody_(ev, meta, stage) {
       '\nNoch zu zahlen: ' + mailMoney(remaining) + '\n\nKonto: ' + settings.bankAccount + (settings.accountName ? ' (' + settings.accountName + ')' : '') +
       '\nVerwendungszweck: ' + meta.reservationNumber + '\n\n' + footer };
     return { subject: paid > 0 ? 'Doplatek rezervace – Apartmán 17' : 'Platba rezervace – Apartmán 17', body:
-      'Dobrý den,\n\n' + (paid > 0 ? 'Blíží se váš pobyt v Apartmánu 17. Prosíme o doplacení zbývající částky.' : 'Vzhledem k blížícímu se termínu pobytu prosíme o úhradu celé ceny rezervace.') +
+      'Dobrý den,\n\n' + (paid > 0 ? 'blíží se váš pobyt v Apartmánu 17. Prosíme o doplacení zbývající částky.' : 'vzhledem k blížícímu se termínu pobytu prosíme o úhradu celé ceny rezervace.') +
       '\n\nPříjezd: ' + arrival + '\nOdjezd: ' + departure + '\nCena celkem: ' + mailMoney(meta.pricing.total) + '\nDosud uhrazeno: ' + mailMoney(paid) +
       '\nZbývá uhradit: ' + mailMoney(remaining) + '\n\nÚčet: ' + settings.bankAccount + (settings.accountName ? ' (' + settings.accountName + ')' : '') +
       '\nVariabilní symbol: ' + meta.reservationNumber + '\n\n' + footer };
@@ -1091,7 +1091,7 @@ function sendLifecycleEmail_(ev, meta, stage, manual, actor) {
   if (stage === 'deposit') {
     var stayTz = getCal().getTimeZone();
     var stayArrival = Utilities.formatDate(ev.getStartTime(), stayTz, 'yyyy-MM-dd');
-    if (daysUntil_(stayArrival, stayTz) <= 14) return { ok: false, error: 'state' };
+    if (daysUntil_(stayArrival, stayTz) < 14) return { ok: false, error: 'state' };
   }
   if (stage === 'checkin') {
     if (totalPaid_(meta) < Number(meta.pricing.total || 0) || meta.status === 'Online check-in dokončen')

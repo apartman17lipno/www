@@ -36,7 +36,6 @@ input,select{font:inherit;color:inherit;background:var(--bg);border:1px solid va
 .toast{position:sticky;top:8px;padding:10px 14px;border-radius:10px;margin-bottom:12px;z-index:5}
 .toast.ok{background:#c9ead6;color:#10432a}.toast.bad{background:#f6d3cf;color:#6b1a10}
 .login{max-width:420px;margin:40px auto}.login p{margin:0 0 12px}.login .row{align-items:end}
-.login{max-width:420px;margin:40px auto}.login p{margin:0 0 12px}.login .row{align-items:end}
 .status-filter{display:grid;gap:8px;margin-top:14px}.status-filter>strong{font-size:.92rem}.status-filter details{position:relative;max-width:420px}.status-filter summary{cursor:pointer;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);list-style-position:inside}.status-filter details[open]{padding:8px;border:1px solid var(--line);border-radius:10px}.status-filter #stateFilterOptions{max-height:240px;overflow:auto;padding:4px 0}.status-filter #stateFilterOptions label{display:flex;align-items:center;gap:8px;padding:5px 4px;font-weight:400}.status-filter #stateFilterOptions input{width:auto;margin:0}.status-filter .b{margin-top:4px}
 </style></head>
 <body><div class="wrap">
@@ -354,7 +353,7 @@ $('guestbook-generate').onclick=function(){
     var url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})),a=document.createElement('a');
     a.href=url;a.download=res.fileName||'evidencni-kniha-hostu.pdf';document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){URL.revokeObjectURL(url);},1000);
-    toast('PDF obsahuje '+res.entries+' hostů.'+(res.incompleteGuests?' Chybějící údaje označeno u '+res.incompleteGuests+' hostů.':''),!!res.incompleteGuests);
+    toast('PDF obsahuje '+res.entries+' hostů.'+(res.incompleteGuests?' Chybějící údaje označeny u '+res.incompleteGuests+(res.incompleteGuests===1?' hosta.':' hostů.'):''),!!res.incompleteGuests);
   }).catch(function(){toast('Spojení se skriptem selhalo.',true);})
     .then(function(){btn.disabled=false;btn.textContent='Vygenerovat PDF';});
 };

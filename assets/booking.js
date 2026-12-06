@@ -69,7 +69,7 @@
     var y=view.getFullYear(), m=view.getMonth(), next=new Date(y,m+1,1);
     calEl.innerHTML='<div class="cal-top"><button type="button" class="cal-nav" data-nav="-1" aria-label="'+T('Předchozí měsíc')+'"'+(view<=minView?' disabled':'')+'>‹</button><span class="cal-title">'+T('Termín pobytu')+'</span><button type="button" class="cal-nav" data-nav="1" aria-label="'+T('Další měsíc')+'">›</button></div>'+
       '<div class="cal-months">'+monthHtml(y,m,'m1')+monthHtml(next.getFullYear(),next.getMonth(),'m2')+'</div>'+
-      '<div class="cal-sum" aria-live="polite">'+summary()+'</div><div class="cal-legend"><span class="cal-legend-item"><i class="cal-key" aria-hidden="true"></i>'+T('Obsazené noci')+'</span><span class="cal-legend-item"><i class="cal-key cal-key-half" aria-hidden="true"></i>'+T('Půlený den: příjezd / odjezd')+'</span></div>';
+      '<div class="cal-sum" aria-live="polite">'+summary()+'</div><div class="cal-legend"><span class="cal-legend-item"><i class="cal-key" aria-hidden="true"></i>'+T('Obsazené noci')+'</span><span class="cal-legend-item"><i class="cal-key cal-key-half" aria-hidden="true"></i>'+T('Půlený den: dopoledne odjezd / odpoledne příjezd')+'</span></div>';
   }
   // Ceny se načítají ze skriptu (nastavují se v administraci, záložka Ceník). Tady žádné nejsou.
   var PRICES=null, priceFailed=false;
@@ -83,7 +83,7 @@
   function renderTariff(){
     if(!PRICES){
       document.getElementById('tariff').innerHTML='';
-      document.getElementById('tariffnote').textContent=priceFailed?T('Ceník se nepodařilo načíst. Aktuální ceny vám rádi sdělíme e-mailem na apartman17lipno@gmail.com.'):'Načítám ceník…';
+      document.getElementById('tariffnote').textContent=priceFailed?T('Ceník se nepodařilo načíst. Aktuální ceny vám rádi sdělíme e-mailem na apartman17lipno@gmail.com.'):T('Načítám ceník…');
       return;
     }
     var h='';PRICES.rules.forEach(function(r){h+='<div><dt>'+esc(tariffLabel(r))+'</dt><dd>'+kc(r.price)+'</dd></div>';});
@@ -118,7 +118,7 @@
     var adults=parseInt(document.getElementById('f-adults').value,10)||1;
     var children=parseInt(document.getElementById('f-children').value,10)||0;
     var fee=PRICES.perPersonNight*adults*n, total=sum+PRICES.cleaning+fee;
-    var people=adults+' '+T(adults===1?'dospělá osoba':'dospělé osoby')+', '+children+' '+T(children===1?'dítě':'děti');
+    var people=adults+' '+T(adults===1?'dospělá osoba':'dospělé osoby')+', '+(children===0?T('0 dětí'):children+' '+T(children===1?'dítě':'děti'));
     var h='';
     order.forEach(function(pr){h+='<div class="r"><span>'+groups[pr]+' × '+kc(pr)+'</span><b>'+kc(groups[pr]*pr)+'</b></div>';});
     h+='<div class="r"><span>'+T('Úklid')+'</span><b>'+kc(PRICES.cleaning)+'</b></div>';
