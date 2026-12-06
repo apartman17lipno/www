@@ -329,7 +329,7 @@ function handleSubmit(d) {
     var requestMail = requestReceivedEmail_(language, d.from, d.to);
     try {
       var receivedAt = new Date().toISOString();
-      MailApp.sendEmail({ to: email, replyTo: OWNER, name: 'Apartmán 17', subject: requestMail.subject, body: requestMail.body });
+      sendEmail_({ to: email, replyTo: OWNER, name: 'Apartmán 17', subject: requestMail.subject, body: requestMail.body });
       meta.notifications.requestReceived = { state: 'sent', sentAt: receivedAt };
       addHistory_(meta, 'Potvrzení přijetí poptávky odesláno', 'automatizace', { sentAt: receivedAt });
     } catch (ackErr) {
@@ -339,7 +339,7 @@ function handleSubmit(d) {
       console.error('Request confirmation email failed: ' + String(ackErr).slice(0, 200));
     }
     saveReservationMeta_(ev, meta);
-    MailApp.sendEmail({ to: NOTIFY.join(','), replyTo: email, subject: 'Nová rezervace ke schválení – Apartmán 17',
+    sendEmail_({ to: NOTIFY.join(','), replyTo: email, subject: 'Nová rezervace ke schválení – Apartmán 17',
       body: 'Nová rezervace čeká na schválení.\n\nČíslo rezervace / variabilní symbol: ' + meta.reservationNumber + '\nPříjezd: ' + czDate(d.from) + '\nOdjezd: ' + czDate(d.to) +
         '\nHosté: ' + guests + '\nPro děti: ' + extrasText + '\nCena za ubytování: ' + money(stay.accommodation) +
         '\nÚklid: ' + money(stay.cleaning) + '\nMístní poplatek: ' + money(stay.localFee) +
@@ -450,9 +450,18 @@ function emailDate_(iso, language) {
 }
 
 function emailFooter_(language) {
-  return language === 'en' ? 'Kind regards\nApartment 17' :
-    language === 'de' ? 'Freundliche Grüße\nApartment 17' :
-    'S pozdravem\nApartmán 17';
+  return language === 'en' ? 'Kind regards, Apartment 17' :
+    language === 'de' ? 'Freundliche Grüße, Apartment 17' :
+    'S pozdravem, Apartmán 17';
+}
+
+function emailBodyOneLine_(body) {
+  return String(body == null ? '' : body).replace(/\r\n?|\n/g, ' ').replace(/[ \t]+/g, ' ').trim();
+}
+
+function sendEmail_(options) {
+  options.body = emailBodyOneLine_(options.body);
+  return MailApp.sendEmail(options);
 }
 
 function requestReceivedEmail_(language, fromIso, toIso) {
@@ -546,7 +555,7 @@ function confirmEvent_(ev, sendMail) {
   ev.setColor(CalendarApp.EventColor.GREEN);
   if (sendMail && i.email) {
     var mail = confirmationEmail_(i);
-    MailApp.sendEmail({ to: i.email, replyTo: OWNER, name: 'Apartmán 17', subject: mail.subject, body: mail.body });
+    sendEmail_({ to: i.email, replyTo: OWNER, name: 'Apartmán 17', subject: mail.subject, body: mail.body });
   }
 }
 
@@ -554,7 +563,7 @@ function rejectEvent_(ev, sendMail) {
   var i = eventInfo(ev);
   if (sendMail && i.email) {
     var mail = rejectionEmail_(i.language, i.from, i.to, false);
-    MailApp.sendEmail({ to: i.email, replyTo: OWNER, name: 'Apartmán 17', subject: mail.subject, body: mail.body });
+    sendEmail_({ to: i.email, replyTo: OWNER, name: 'Apartmán 17', subject: mail.subject, body: mail.body });
   }
   ev.deleteEvent();
 }
@@ -712,7 +721,7 @@ function adminReject_(id, sendMail, actor) {
       var mail = rejectionEmail_(reservationLanguage_(meta),
         Utilities.formatDate(ev.getStartTime(), getCal().getTimeZone(), 'yyyy-MM-dd'),
         Utilities.formatDate(ev.getEndTime(), getCal().getTimeZone(), 'yyyy-MM-dd'), true);
-      MailApp.sendEmail({ to: meta.email, replyTo: OWNER, name: 'Apartmán 17', subject: mail.subject, body: mail.body });
+      sendEmail_({ to: meta.email, replyTo: OWNER, name: 'Apartmán 17', subject: mail.subject, body: mail.body });
     }
     ev.setTitle('Zamítnutá: ' + (meta.email || 'rezervace')); ev.setColor(CalendarApp.EventColor.GRAY);
     saveReservationMeta_(ev, meta); return { ok: true };
@@ -911,7 +920,7 @@ function processCheckoutReminder() {
       addHistory_(meta, 'Připomínka přípravy apartmánu', 'automatizace', { departure: departure, state: 'claimed' });
       saveReservationMeta_(ev, meta);
       try {
-        MailApp.sendEmail({
+        sendEmail_({
           to: NOTIFY.join(','),
           replyTo: OWNER,
           name: 'Apartmán 17',
@@ -954,7 +963,7 @@ function processStayEndNotifications() {
       addHistory_(meta, 'Pobyt ukončen', 'automatizace', { departure: departure, state: 'claimed' });
       saveReservationMeta_(ev, meta);
       try {
-        MailApp.sendEmail({
+        sendEmail_({
           to: NOTIFY.join(','),
           replyTo: OWNER,
           name: 'Apartmán 17',
@@ -1119,15 +1128,16 @@ function sendLifecycleEmail_(ev, meta, stage, manual, actor) {
       var signature = '\n\n' + emailFooter_(language);
       var markerAt = mail.body.lastIndexOf(signature);
       var beforeSignature = markerAt >= 0 ? mail.body.slice(0, markerAt) : mail.body;
-      var signatureHtml = markerAt >= 0 ? '<br><br>' + esc(emailFooter_(language)) : '';
-      emailOptions.htmlBody = '<div style="font-family:Arial,sans-serif;white-space:pre-line">' + esc(beforeSignature) +
-        '<br><br><strong>' + esc(language === 'en' ? 'QR payment' : language === 'de' ? 'QR-Zahlung' : 'QR platba') + '</strong><br><img src="cid:paymentQr" alt="' + esc(language === 'en' ? 'Payment QR code' : language === 'de' ? 'QR-Code für die Zahlung' : 'QR kód pro platbu') + '" width="220" height="220">' +
-        signatureHtml + '</div>';
+      var signatureHtml = markerAt >= 0 ? ' ' + esc(emailFooter_(language)) : '';
+      emailOptions.body = emailBodyOneLine_(mail.body);
+      emailOptions.htmlBody = '<span style="font-family:Arial,sans-serif">' + esc(emailBodyOneLine_(beforeSignature)) +
+        ' <strong>' + esc(language === 'en' ? 'QR payment' : language === 'de' ? 'QR-Zahlung' : 'QR platba') + '</strong> <img style="vertical-align:middle" src="cid:paymentQr" alt="' + esc(language === 'en' ? 'Payment QR code' : language === 'de' ? 'QR-Code für die Zahlung' : 'QR kód pro platbu') + '" width="220" height="220">' +
+        signatureHtml + '</span>';
       emailOptions.inlineImages = { paymentQr: qr.copyBlob().setContentType('image/png').setName('qr-platba.png') };
     } else if (stage === 'deposit' || stage === 'balance') {
       addHistory_(meta, 'QR kód platby se nepodařilo vytvořit', actor, { stage: stage });
     }
-    MailApp.sendEmail(emailOptions);
+    sendEmail_(emailOptions);
     var sentAt = new Date().toISOString();
     if (!manual) { notice[stage].state = 'sent'; notice[stage].sentAt = sentAt; }
     if (stage === 'checkin') meta.checkin.invitedAt = sentAt;
@@ -1288,7 +1298,7 @@ function completeCheckin_(id, token, guests) {
           'Váš přístupový kód k apartmánu: ' + settings.accessCode +
           '\n\nPříjezd: ' + arrival + '\nOdjezd: ' + departure + '\n\n' + emailFooter_(language)
       };
-      MailApp.sendEmail({ to: meta.email, replyTo: OWNER, name: 'Apartmán 17',
+      sendEmail_({ to: meta.email, replyTo: OWNER, name: 'Apartmán 17',
         subject: accessMail.subject, body: accessMail.body });
       meta.notifications.code.state = 'sent'; meta.notifications.code.sentAt = new Date().toISOString();
       addHistory_(meta, 'E-mail s přístupovým kódem odeslán', 'system', {});
