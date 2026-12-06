@@ -668,7 +668,7 @@ function adminApprove_(id, actor) {
     if (!settings.bankAccount) return { ok: false, error: 'settings' };
     var tz = getCal().getTimeZone();
     var arrival = Utilities.formatDate(ev.getStartTime(), tz, 'yyyy-MM-dd');
-    var paymentStage = daysUntil_(arrival, tz) < 14 ? 'balance' : 'deposit';
+    var paymentStage = daysUntil_(arrival, tz) <= 14 ? 'balance' : 'deposit';
     meta.approvedAt = new Date().toISOString(); meta.status = paymentStage === 'balance' ? 'Čeká na platbu' : 'Čeká na zálohu';
     addHistory_(meta, 'Schválení rezervace', actor, { status: meta.status, firstPaymentRequest: paymentStage });
     ev.setTitle('Rezervace: ' + (meta.email || 'host')); ev.setColor(CalendarApp.EventColor.GREEN);
@@ -887,7 +887,7 @@ function processReservationLifecycle() {
           meta.status === 'Online check-in dokončen' || meta.status === 'Pobyt ukončen') return;
       var arrival = Utilities.formatDate(ev.getStartTime(), tz, 'yyyy-MM-dd');
       var days = daysUntil_(arrival, tz);
-      if (days >= 0 && days < 14 && totalPaid_(meta) < Number(meta.pricing.total || 0) &&
+      if (days >= 0 && days <= 14 && totalPaid_(meta) < Number(meta.pricing.total || 0) &&
           !(meta.notifications && meta.notifications.balance)) {
         sendLifecycleEmail_(ev, meta, 'balance', false, 'automatizace');
         meta = readReservationMeta_(ev);
@@ -1091,7 +1091,7 @@ function sendLifecycleEmail_(ev, meta, stage, manual, actor) {
   if (stage === 'deposit') {
     var stayTz = getCal().getTimeZone();
     var stayArrival = Utilities.formatDate(ev.getStartTime(), stayTz, 'yyyy-MM-dd');
-    if (daysUntil_(stayArrival, stayTz) < 14) return { ok: false, error: 'state' };
+    if (daysUntil_(stayArrival, stayTz) <= 14) return { ok: false, error: 'state' };
   }
   if (stage === 'checkin') {
     if (totalPaid_(meta) < Number(meta.pricing.total || 0) || meta.status === 'Online check-in dokončen')

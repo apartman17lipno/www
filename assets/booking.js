@@ -125,7 +125,7 @@
     h+='<div class="r"><span>'+T('Hosté')+'</span><b>'+people+'</b></div>';
     h+='<div class="r"><span>'+T('Místní poplatek {fee} × {adults} {adultLabel} × {nights} {nightLabel}',{fee:kc(PRICES.perPersonNight),adults:adults,adultLabel:T(adults===1?'dospělá osoba':'dospělé osoby'),nights:n,nightLabel:T(n===1?'noc':(n<5?'noci':'nocí'))})+'</span><b>'+kc(fee)+'</b></div>';
     h+='<div class="r"><span>'+T('Místní poplatek za děti')+'</span><b>'+kc(0)+'</b></div>';
-    h+='<div class="r tot"><span>'+T('Cena za pobyt')+'</span><b>'+kc(total)+'</b></div><small>'+T('Orientační nabídka. Děti jsou od místního poplatku osvobozeny; konečnou cenu potvrdíme e-mailem. Po schválení rezervace se hradí záloha 50 % z ceny ubytování bez úklidu a místního poplatku. Doplatek je splatný 14 dní před příjezdem; při rezervaci méně než 14 dní před příjezdem se hradí celá částka.')+' <a href="rezervacni-a-storno-podminky.html">'+T('Podrobné podmínky rezervace a storna')+'</a>.</small>';
+    h+='<div class="r tot"><span>'+T('Cena za pobyt')+'</span><b>'+kc(total)+'</b></div><small>'+T('Orientační nabídka. Děti jsou od místního poplatku osvobozeny; konečnou cenu potvrdíme e-mailem. Po schválení rezervace se hradí záloha 50 % z ceny ubytování bez úklidu a místního poplatku. Doplatek je splatný 14 dní před příjezdem; při rezervaci 14 dní a méně před příjezdem se hradí celá částka.')+' <a href="rezervacni-a-storno-podminky.html">'+T('Podrobné podmínky rezervace a storna')+'</a>.</small>';
     box.innerHTML=h; lastPrice=kc(total);
   }
   function sync(){fromEl.value=selFrom;toEl.value=selTo;bookingDetails.hidden=!(selFrom&&selTo);updatePrice();}
