@@ -450,17 +450,19 @@ function emailDate_(iso, language) {
 }
 
 function emailFooter_(language) {
-  return language === 'en' ? 'Kind regards, Apartment 17' :
-    language === 'de' ? 'Freundliche Grüße, Apartment 17' :
-    'S pozdravem, Apartmán 17';
+  return language === 'en' ? 'Kind regards,\nApartment 17' :
+    language === 'de' ? 'Freundliche Grüße,\nApartment 17' :
+    'S pozdravem,\nApartmán 17';
 }
 
-function emailBodyOneLine_(body) {
-  return String(body == null ? '' : body).replace(/\r\n?|\n/g, ' ').replace(/[ \t]+/g, ' ').trim();
+function emailBodyReadable_(body) {
+  return String(body == null ? '' : body).replace(/\r\n?/g, '\n').split('\n')
+    .map(function(line) { return line.replace(/[ \t]+/g, ' ').trim(); })
+    .filter(function(line) { return line !== ''; }).join('\n');
 }
 
 function sendEmail_(options) {
-  options.body = emailBodyOneLine_(options.body);
+  options.body = emailBodyReadable_(options.body);
   return MailApp.sendEmail(options);
 }
 
@@ -513,17 +515,16 @@ function confirmationEmail_(info) {
 function rejectionEmail_(language, fromIso, toIso, brief) {
   language = /^(?:cs|en|de)$/.test(String(language || '')) ? language : 'cs';
   var from = emailDate_(fromIso, language), to = emailDate_(toIso, language);
-  var footer = language === 'en' ? 'Kind regards, Apartment 17' :
-    language === 'de' ? 'Freundliche Grüße, Apartment 17' : 'S pozdravem, Apartmán 17';
+  var footer = emailFooter_(language);
   if (language === 'en') return { subject: 'Reservation request – Apartment 17', body:
-    'Hello, thank you for your interest in Apartment 17. Unfortunately, we could not approve your requested stay for ' + from + ' – ' + to + '. ' +
-    'If you are still interested, please reply to this email. We will try to find another date or a different solution that works for you. ' + footer };
+    'Hello,\nThank you for your interest in Apartment 17. Unfortunately, we could not approve your requested stay for ' + from + ' – ' + to + '.' +
+    '\nIf you are still interested, please reply to this email. We will try to find another date or a different solution that works for you.\n' + footer };
   if (language === 'de') return { subject: 'Buchungsanfrage – Apartment 17', body:
-    'Guten Tag, vielen Dank für Ihr Interesse am Apartment 17. Leider konnten wir Ihre Buchungsanfrage für den Zeitraum ' + from + ' – ' + to + ' nicht bestätigen. ' +
-    'Wenn Sie weiterhin Interesse haben, antworten Sie bitte auf diese E-Mail. Wir versuchen, einen anderen Zeitraum oder eine passende Lösung für Sie zu finden. ' + footer };
+    'Guten Tag,\nVielen Dank für Ihr Interesse am Apartment 17. Leider konnten wir Ihre Buchungsanfrage für den Zeitraum ' + from + ' – ' + to + ' nicht bestätigen.' +
+    '\nWenn Sie weiterhin Interesse haben, antworten Sie bitte auf diese E-Mail. Wir versuchen, einen anderen Zeitraum oder eine passende Lösung für Sie zu finden.\n' + footer };
   return { subject: brief ? 'Rezervace termínu – Apartmán 17' : 'Poptávka termínu – Apartmán 17', body:
-    'Dobrý den, děkujeme za váš zájem o Apartmán 17. Požadovanou rezervaci v termínu ' + from + ' – ' + to +
-    ' se nám bohužel nepodařilo schválit. Pokud máte o pobyt stále zájem, ozvěte se nám prosím odpovědí na tento e-mail. Zkusíme společně najít jiný termín nebo vhodné řešení. ' + footer };
+    'Dobrý den,\nděkujeme za váš zájem o Apartmán 17. Požadovanou rezervaci v termínu ' + from + ' – ' + to +
+    ' se nám bohužel nepodařilo schválit.\nPokud máte o pobyt stále zájem, ozvěte se nám prosím odpovědí na tento e-mail. Zkusíme společně najít jiný termín nebo vhodné řešení.\n' + footer };
 }
 
 function eventInfo(ev) {
@@ -1128,10 +1129,10 @@ function sendLifecycleEmail_(ev, meta, stage, manual, actor) {
       var signature = '\n\n' + emailFooter_(language);
       var markerAt = mail.body.lastIndexOf(signature);
       var beforeSignature = markerAt >= 0 ? mail.body.slice(0, markerAt) : mail.body;
-      var signatureHtml = markerAt >= 0 ? ' ' + esc(emailFooter_(language)) : '';
-      emailOptions.body = emailBodyOneLine_(mail.body);
-      emailOptions.htmlBody = '<span style="font-family:Arial,sans-serif">' + esc(emailBodyOneLine_(beforeSignature)) +
-        ' <strong>' + esc(language === 'en' ? 'QR payment' : language === 'de' ? 'QR-Zahlung' : 'QR platba') + '</strong> <img style="vertical-align:middle" src="cid:paymentQr" alt="' + esc(language === 'en' ? 'Payment QR code' : language === 'de' ? 'QR-Code für die Zahlung' : 'QR kód pro platbu') + '" width="220" height="220">' +
+      var signatureHtml = markerAt >= 0 ? '<br>' + esc(emailBodyReadable_(emailFooter_(language))).replace(/\n/g, '<br>') : '';
+      emailOptions.body = emailBodyReadable_(mail.body);
+      emailOptions.htmlBody = '<span style="font-family:Arial,sans-serif">' + esc(emailBodyReadable_(beforeSignature)).replace(/\n/g, '<br>') +
+        '<br><strong>' + esc(language === 'en' ? 'QR payment' : language === 'de' ? 'QR-Zahlung' : 'QR platba') + '</strong><br><img src="cid:paymentQr" alt="' + esc(language === 'en' ? 'Payment QR code' : language === 'de' ? 'QR-Code für die Zahlung' : 'QR kód pro platbu') + '" width="220" height="220">' +
         signatureHtml + '</span>';
       emailOptions.inlineImages = { paymentQr: qr.copyBlob().setContentType('image/png').setName('qr-platba.png') };
     } else if (stage === 'deposit' || stage === 'balance') {
