@@ -505,14 +505,14 @@ function rejectionEmail_(language, fromIso, toIso, brief) {
   language = /^(?:cs|en|de)$/.test(String(language || '')) ? language : 'cs';
   var from = emailDate_(fromIso, language), to = emailDate_(toIso, language);
   if (language === 'en') return { subject: 'Reservation request – Costa Plana', body:
-    'Hello,\n\nthank you for your interest in Costa Plana. We are sorry, but we cannot confirm the requested dates (' + from + ' – ' + to + ').' +
-    (brief ? '' : '\n\nWe would be happy to suggest another period; simply reply to this email.') + '\n\n' + emailFooter_(language) };
+    'Hello,\n\nthank you for your interest in Costa Plana. Unfortunately, we could not approve your requested stay for ' + from + ' – ' + to + '.' +
+    '\n\nIf you are still interested, please reply to this email. We will try to find another date or a different solution that works for you.\n\n' + emailFooter_(language) };
   if (language === 'de') return { subject: 'Buchungsanfrage – Costa Plana', body:
-    'Guten Tag,\n\nvielen Dank für Ihr Interesse am Apartment Costa Plana. Leider können wir den gewünschten Zeitraum (' + from + ' – ' + to + ') nicht bestätigen.' +
-    (brief ? '' : '\n\nGerne schlagen wir Ihnen einen anderen Zeitraum vor. Antworten Sie dazu einfach auf diese E-Mail.') + '\n\n' + emailFooter_(language) };
+    'Guten Tag,\n\nvielen Dank für Ihr Interesse am Apartment Costa Plana. Leider konnten wir Ihre Buchungsanfrage für den Zeitraum ' + from + ' – ' + to + ' nicht bestätigen.' +
+    '\n\nWenn Sie weiterhin Interesse haben, antworten Sie bitte auf diese E-Mail. Wir versuchen, einen anderen Zeitraum oder eine passende Lösung für Sie zu finden.\n\n' + emailFooter_(language) };
   return { subject: brief ? 'Rezervace termínu – apartmán Costa Plana' : 'Poptávka termínu – apartmán Costa Plana', body:
-    'Dobrý den,\n\nděkujeme za zájem o apartmán Costa Plana. Požadovaný termín ' + from + ' – ' + to +
-    ' bohužel nemůžeme potvrdit.' + (brief ? '' : '\n\nRádi vám navrhneme jiný termín, stačí odpovědět na tento e-mail.') + '\n\n' + emailFooter_(language) };
+    'Dobrý den,\n\nděkujeme za váš zájem o apartmán Costa Plana. Požadovanou rezervaci v termínu ' + from + ' – ' + to +
+    ' se nám bohužel nepodařilo schválit.' + '\n\nPokud máte o pobyt stále zájem, ozvěte se nám prosím odpovědí na tento e-mail. Zkusíme společně najít jiný termín nebo vhodné řešení.\n\n' + emailFooter_(language) };
 }
 
 function eventInfo(ev) {
