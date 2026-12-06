@@ -128,23 +128,26 @@
       <h3>Poptat volný termín</h3>
       <p class="note">Po odeslání žádost zkontrolujeme. Rezervace vzniká až po schválení a její stav vám pošleme e-mailem. <a href="rezervacni-a-storno-podminky.html">Rezervační a storno podmínky</a>.</p>
       <form id="inq">
-        <label class="full">Váš e-mail<input type="email" id="f-mail" required autocomplete="email"></label>
         <div style="position:absolute;left:-9999px;opacity:0" aria-hidden="true"><label>Nevyplňujte<input type="text" id="f-web" name="web" tabindex="-1" autocomplete="off"></label></div>
         <div class="full"><div id="cal" class="cal" aria-label="Výběr termínu pobytu"></div><div id="pricebox" class="pricebox" aria-live="polite"></div><input type="hidden" id="f-from"><input type="hidden" id="f-to"></div>
-        <label>Počet dospělých
-          <select id="f-adults">
-            <option value="1">1 dospělá osoba</option><option value="2" selected>2 dospělé osoby</option><option value="3">3 dospělé osoby</option><option value="4">4 dospělé osoby</option>
-          </select>
-        </label>
-        <label>Počet dětí
-          <select id="f-children">
-            <option value="0" selected>0 dětí</option><option value="1">1 dítě</option><option value="2">2 děti</option><option value="3">3 děti</option>
-          </select>
-        </label>
-        <p class="full note">Kapacita je nejvýše 4 osoby celkem. Lze ubytovat maximálně 4 dospělé nebo 3 děti. Místní poplatek se počítá pouze za dospělé.</p>
-        <fieldset class="full opts"><legend>Pro děti</legend><label class="chk"><input type="checkbox" id="f-cot"> Dětská postýlka</label><label class="chk"><input type="checkbox" id="f-chair"> Dětská židlička</label></fieldset>
-        <label class="full">Zpráva<textarea id="f-msg"></textarea></label>
-        <div class="full"><button class="btn" type="submit">Odeslat rezervaci</button></div>
+        <div class="booking-details full" id="booking-details" hidden>
+          <h4 class="full">Údaje k poptávce</h4>
+          <label>Počet dospělých
+            <select id="f-adults">
+              <option value="1">1 dospělá osoba</option><option value="2" selected>2 dospělé osoby</option><option value="3">3 dospělé osoby</option><option value="4">4 dospělé osoby</option>
+            </select>
+          </label>
+          <label>Počet dětí
+            <select id="f-children">
+              <option value="0" selected>0 dětí</option><option value="1">1 dítě</option><option value="2">2 děti</option><option value="3">3 děti</option>
+            </select>
+          </label>
+          <p class="full note">Kapacita je nejvýše 4 osoby celkem. Lze ubytovat maximálně 4 dospělé nebo 3 děti. Místní poplatek se počítá pouze za dospělé.</p>
+          <fieldset class="full opts"><legend>Pro děti</legend><label class="chk"><input type="checkbox" id="f-cot"> Dětská postýlka</label><label class="chk"><input type="checkbox" id="f-chair"> Dětská židlička</label></fieldset>
+          <label class="full">Zpráva<textarea id="f-msg"></textarea></label>
+          <label class="full">Váš e-mail<input type="email" id="f-mail" required autocomplete="email"></label>
+          <div class="full"><button class="btn" type="submit">Odeslat rezervaci</button></div>
+        </div>
       </form>
     </div>
   </div>

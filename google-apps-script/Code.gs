@@ -326,6 +326,19 @@ function handleSubmit(d) {
       createdAt: new Date().toISOString(), approvedAt: null, history: [], checkin: { completedAt: null, guestData: null } };
     addHistory_(meta, 'Vytvoření rezervace', 'host', { status: meta.status });
     saveReservationMeta_(ev, meta);
+    var requestMail = requestReceivedEmail_(language, d.from, d.to);
+    try {
+      var receivedAt = new Date().toISOString();
+      MailApp.sendEmail({ to: email, replyTo: OWNER, name: 'Apartmán Costa Plana', subject: requestMail.subject, body: requestMail.body });
+      meta.notifications.requestReceived = { state: 'sent', sentAt: receivedAt };
+      addHistory_(meta, 'Potvrzení přijetí poptávky odesláno', 'automatizace', { sentAt: receivedAt });
+    } catch (ackErr) {
+      var ackErrorAt = new Date().toISOString();
+      meta.notifications.requestReceived = { state: 'error', errorAt: ackErrorAt };
+      addHistory_(meta, 'Potvrzení přijetí poptávky se nepodařilo odeslat', 'automatizace', { message: String(ackErr).slice(0, 200) });
+      console.error('Request confirmation email failed: ' + String(ackErr).slice(0, 200));
+    }
+    saveReservationMeta_(ev, meta);
     MailApp.sendEmail({ to: NOTIFY.join(','), replyTo: email, subject: 'Nová rezervace ke schválení – Costa Plana',
       body: 'Nová rezervace čeká na schválení.\n\nČíslo rezervace / variabilní symbol: ' + meta.reservationNumber + '\nPříjezd: ' + czDate(d.from) + '\nOdjezd: ' + czDate(d.to) +
         '\nHosté: ' + guests + '\nPro děti: ' + extrasText + '\nCena za ubytování: ' + money(stay.accommodation) +
@@ -440,6 +453,16 @@ function emailFooter_(language) {
   return language === 'en' ? 'Kind regards\nApartment 17 - Costa Plana' :
     language === 'de' ? 'Freundliche Grüße\nApartment 17 - Costa Plana' :
     'S pozdravem\nApartmán 17 - Costa Plana';
+}
+
+function requestReceivedEmail_(language, fromIso, toIso) {
+  var from = emailDate_(fromIso, language), to = emailDate_(toIso, language), footer = emailFooter_(language);
+  if (language === 'en') return { subject: 'We received your booking request – Costa Plana', body:
+    'Hello,\n\nThank you for your booking request for Apartment 17 – Costa Plana.\n\nWe will review your requested dates and confirm availability and the next steps as soon as possible. Your reservation is not confirmed yet.\n\nRequested stay:\nArrival: ' + from + '\nDeparture: ' + to + '\n\n' + footer };
+  if (language === 'de') return { subject: 'Wir haben Ihre Buchungsanfrage erhalten – Costa Plana', body:
+    'Guten Tag,\n\nvielen Dank für Ihre Buchungsanfrage für das Apartment 17 – Costa Plana.\n\nWir prüfen Ihren gewünschten Zeitraum und bestätigen Ihnen so bald wie möglich die Verfügbarkeit und die nächsten Schritte. Ihre Reservierung ist noch nicht bestätigt.\n\nGewünschter Aufenthalt:\nAnreise: ' + from + '\nAbreise: ' + to + '\n\n' + footer };
+  return { subject: 'Poptávku jsme přijali – Costa Plana', body:
+    'Dobrý den,\n\nděkujeme za vaši poptávku pobytu v Apartmánu 17 – Costa Plana.\n\nPoptávku prověříme a co nejdříve vám potvrdíme dostupnost a další postup. Rezervace zatím není potvrzena.\n\nPožadovaný pobyt:\nPříjezd: ' + from + '\nOdjezd: ' + to + '\n\n' + footer };
 }
 
 function emailMoney_(amount, language) {

@@ -19,6 +19,7 @@
   }
   var fromEl=document.getElementById('f-from'), toEl=document.getElementById('f-to');
   var calEl=document.getElementById('cal');
+  var bookingDetails=document.getElementById('booking-details');
   var busy={}, status='', selFrom='', selTo='', limit='9999-12-31';
   function p2(n){return n<10?'0'+n:''+n;}
   function iso(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());}
@@ -30,6 +31,7 @@
   var view=new Date(); view.setDate(1);
   var minView=new Date(view.getTime());
   function limitFor(a){var d=addDays(a,1),i;for(i=0;i<400;i++){if(busy[d])return d;d=addDays(d,1);}return '9999-12-31';}
+  function occupancy(ds){var previous=!!busy[addDays(ds,-1)],night=!!busy[ds];if(previous&&night)return 'busy-full';if(previous)return 'busy-departure';if(night)return 'busy-arrival';return '';}
   function state(ds){
     if(ds<today) return 'off';
     if(selFrom&&!selTo){
@@ -47,9 +49,13 @@
     (I18N.lang==='en'?['Mo','Tu','We','Th','Fr','Sa','Su']:I18N.lang==='de'?['Mo','Di','Mi','Do','Fr','Sa','So']:['Po','Út','St','Čt','Pá','So','Ne']).forEach(function(n){h+='<span>'+n+'</span>';});
     for(i=0;i<first;i++) h+='<i></i>';
     for(d=1;d<=days;d++){
-      var ds=y+'-'+p2(m+1)+'-'+p2(d), st=state(ds);
-      var c='cal-d'+(st==='busy'?' busy':'')+(st==='sel'?' sel':'')+(st==='rng'?' rng':'');
-      h+='<button type="button" class="'+c+'" data-d="'+ds+'"'+((st==='off'||st==='busy')?' disabled':'')+' aria-label="'+d+'. '+(m+1)+'. '+y+(st==='busy'?', '+T('obsazeno'):'')+'">'+d+'</button>';
+      var ds=y+'-'+p2(m+1)+'-'+p2(d), st=state(ds), occupied=occupancy(ds);
+      var c='cal-d'+(st==='busy'?' busy':'')+(st==='sel'?' sel':'')+(st==='rng'?' rng':'')+(occupied?' '+occupied:'');
+      var label=d+'. '+(m+1)+'. '+y;
+      if(occupied==='busy-full')label+=', '+T('Obsazeno');
+      else if(occupied==='busy-arrival')label+=', '+T('Obsazená noc');
+      else if(occupied==='busy-departure')label+=', '+T('Odjezd hostů; příjezd možný');
+      h+='<button type="button" class="'+c+'" data-d="'+ds+'"'+((st==='off'||st==='busy')?' disabled':'')+' aria-label="'+label+'">'+d+'</button>';
     }
     return h+'</div></div>';
   }
@@ -57,13 +63,13 @@
     if(status) return T(status);
     if(selFrom&&selTo){var n=nightsBetween(selFrom,selTo), unit=n===1?'noc':(n<5?'noci':'nocí');return T('Příjezd {from} · Odjezd {to} ({nights} {unit})',{from:fmt(selFrom),to:fmt(selTo),nights:n,unit:T(unit)});}
     if(selFrom) return T('Příjezd: {date}. Nyní vyberte odjezd.',{date:fmt(selFrom)});
-    return T('Vyberte v kalendáři příjezd a odjezd.');
+    return T('Vyberte příjezd a odjezd. Poté doplníte údaje k poptávce.');
   }
   function render(){
     var y=view.getFullYear(), m=view.getMonth(), next=new Date(y,m+1,1);
     calEl.innerHTML='<div class="cal-top"><button type="button" class="cal-nav" data-nav="-1" aria-label="'+T('Předchozí měsíc')+'"'+(view<=minView?' disabled':'')+'>‹</button><span class="cal-title">'+T('Termín pobytu')+'</span><button type="button" class="cal-nav" data-nav="1" aria-label="'+T('Další měsíc')+'">›</button></div>'+
       '<div class="cal-months">'+monthHtml(y,m,'m1')+monthHtml(next.getFullYear(),next.getMonth(),'m2')+'</div>'+
-      '<div class="cal-sum" aria-live="polite">'+summary()+'</div><div class="cal-note">'+T('Přeškrtnuté dny jsou obsazené.')+'</div>';
+      '<div class="cal-sum" aria-live="polite">'+summary()+'</div><div class="cal-legend"><span class="cal-legend-item"><i class="cal-key" aria-hidden="true"></i>'+T('Obsazené noci')+'</span><span class="cal-legend-item"><i class="cal-key cal-key-half" aria-hidden="true"></i>'+T('Půlený den: příjezd / odjezd')+'</span></div>';
   }
   // Ceny se načítají ze skriptu (nastavují se v administraci, záložka Ceník). Tady žádné nejsou.
   var PRICES=null, priceFailed=false;
@@ -122,13 +128,14 @@
     h+='<div class="r tot"><span>'+T('Cena za pobyt')+'</span><b>'+kc(total)+'</b></div><small>'+T('Orientační nabídka. Děti jsou od místního poplatku osvobozeny; konečnou cenu potvrdíme e-mailem. Po schválení rezervace se hradí záloha 50 % z ceny ubytování bez úklidu a místního poplatku. Doplatek je splatný 14 dní před příjezdem; při rezervaci méně než 14 dní před příjezdem se hradí celá částka.')+' <a href="rezervacni-a-storno-podminky.html">'+T('Podrobné podmínky rezervace a storna')+'</a>.</small>';
     box.innerHTML=h; lastPrice=kc(total);
   }
-  function sync(){fromEl.value=selFrom;toEl.value=selTo;updatePrice();}
+  function sync(){fromEl.value=selFrom;toEl.value=selTo;bookingDetails.hidden=!(selFrom&&selTo);updatePrice();}
   function reset(){selFrom='';selTo='';limit='9999-12-31';sync();}
   function pick(ds){
     if(selFrom&&!selTo&&ds>selFrom&&ds<=limit){selTo=ds;}
     else if(!busy[ds]&&ds>=today){selFrom=ds;selTo='';limit=limitFor(ds);}
     else return;
     sync();render();
+    if(selFrom&&selTo&&window.innerWidth<=820)setTimeout(function(){bookingDetails.scrollIntoView({behavior:'smooth',block:'start'});},0);
   }
   calEl.addEventListener('click',function(e){
     var t=e.target.closest?e.target.closest('button'):null; if(!t) return;
