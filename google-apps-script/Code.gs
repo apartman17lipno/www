@@ -443,10 +443,8 @@ function reservationLanguage_(meta) {
 function emailDate_(iso, language) {
   var parts = String(iso || '').split('-');
   if (parts.length !== 3) return iso;
-  var day = Number(parts[2]), month = Number(parts[1]), year = parts[0];
-  if (language === 'en') return day + '\u00A0' + ['January','February','March','April','May','June','July','August','September','October','November','December'][month - 1] + '\u00A0' + year;
-  if (language === 'de') return day + '.\u00A0' + ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][month - 1] + '\u00A0' + year;
-  return day + '.' + month + '.\u00A0' + year;
+  var day = ('0' + Number(parts[2])).slice(-2), month = ('0' + Number(parts[1])).slice(-2), year = parts[0];
+  return day + '.' + month + '.' + year;
 }
 
 function emailFooter_(language) {
@@ -1328,7 +1326,7 @@ function parseDate(v) {
   if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
   return date;
 }
-function czDate(iso) { var a = String(iso).split('-'); return a.length === 3 ? Number(a[2]) + '. ' + Number(a[1]) + '. ' + a[0] : iso; }
+function czDate(iso) { return emailDate_(iso, 'cs'); }
 function money(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' Kč'; }
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
