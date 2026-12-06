@@ -17,7 +17,7 @@ TEST a PROD používají stejný kód. Liší se výběrem backendu, kalendáře
 ## Web a GitHub
 
 - Přihlášení do GitHubu: účet `apartman17lipno@gmail.com`; uživatelské jméno/majitel repozitáře je `apartman17lipno`.
-- Soubory v kořeni repozitáře `www`: `index.html` (veřejný web), `admin.html` (administrace), `rezervacni-a-storno-podminky.html`, `CNAME` (vlastní doména `apartman17lipno.cz`), složka `assets/` (`booking.js`, `gallery.js`, `site.css`, obrázky) a `AGENTS.md` (pravidla pro AI nástroje).
+- Soubory v kořeni repozitáře `www`: `index.html` (veřejný web), `admin.html` (administrace), `rezervacni-a-storno-podminky.html`, `checkin.html` (online check-in hostů), `CNAME` (vlastní doména `apartman17lipno.cz`), složka `assets/` (`booking.js`, `i18n.js`, `gallery.js`, `site.css`, obrázky) a `AGENTS.md` (pravidla pro AI nástroje).
 - Zdroj Google Apps Scriptu je ve složce `google-apps-script/` (`Code.gs`, `checkin.html`, `guestbook.html`).
 - Změny v HTML se zapisují do větve `DEVELOP`. Do `main` se dostávají pouze přes pull request z `DEVELOP`.
 - Automatické zveřejnění ostrého webu závisí na nastavení GitHub Pages v repozitáři `www`.
@@ -44,6 +44,7 @@ TEST a PROD používají stejný kód. Liší se výběrem backendu, kalendáře
 - Nasazená webová aplikace TEST: [otevřít Apps Script endpoint](https://script.google.com/macros/s/AKfycbyZViBGlJQ0I8rDSNPGJMOhPOv0Go2KEEsoSoqvS6wH9HP4es48nBq288caje392S2fYA/exec)
 - Přihlášení do administrace je povolené účtům `apartman17lipno@gmail.com`, `miloslav.filip@gmail.com` a `mona.viskova@gmail.com` (v obou prostředích).
 - `Code.gs` obsluhuje veřejné požadavky na ceny, obsazenost a poptávky; administraci přes Google přihlášení, rezervace/blokace kalendáře, životní cyklus rezervace (platby, online check-in, automatické e-maily), knihu hostů a ukládání ceníku.
+- Veřejný web, rezervační podmínky a statický online check-in podporují češtinu, angličtinu a němčinu. Volba jazyka se ukládá v prohlížeči; formulář posílá zvolený jazyk s poptávkou a ten se ukládá do metadat rezervace. E-maily hostovi a odkaz na check-in používají jazyk rezervace. Starší rezervace bez uloženého jazyka zůstávají v češtině. Vlastní popisky období zadané v administraci ceníku se v EN/DE zobrazí jako rozsah dat, pokud nemají připravený překlad.
 - Kopie zdrojových souborů v GitHubu: `google-apps-script/` (`Code.gs`, `checkin.html`, `guestbook.html`, `appsscript.json`).
 - Automatické nasazení přes GitHub Actions (`clasp`):
   - TEST: `.github/workflows/deploy-gas-test.yml` (při pushi do `DEVELOP` se změnou `google-apps-script/**` nebo ručně).

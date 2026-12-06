@@ -239,11 +239,10 @@ function getCheckinPage_() {
 // Odkaz na check-in vede na statickou stránku webu (ne na script.google.com, kde přihlášený
 // uživatel s více Google účty dostává 404). Starší uložené odkazy se převedou na nový tvar;
 // id i token se přebírají beze změny, takže už vydané tokeny zůstávají platné.
-function webCheckinUrl_(storedUrl) {
+function webCheckinUrl_(storedUrl, language) {
   var url = String(storedUrl || ''), base = getCheckinPage_();
-  if (url.indexOf(base + '?') === 0) return url;
   var id = /[?&]id=([^&]+)/.exec(url), token = /[?&]token=([^&]+)/.exec(url);
-  return id && token ? base + '?id=' + id[1] + '&token=' + token[1] : url;
+  return id && token ? base + '?id=' + id[1] + '&token=' + token[1] + '&lang=' + encodeURIComponent(language || 'cs') : url;
 }
 
 function getCal() {
@@ -308,6 +307,7 @@ function handleSubmit(d) {
         adults + children > 4) return { ok: false, error: 'people' };
     if (anyBusy(from, to)) return { ok: false, error: 'busy' };
     var guests = peopleText_(adults, children), message = String(d.message || '').slice(0, 2000);
+    var language = /^(?:cs|en|de)$/.test(String(d.language || '').toLowerCase()) ? String(d.language).toLowerCase() : 'cs';
     var extras = [];
     if (d.cot === true) extras.push('dětská postýlka');
     if (d.chair === true) extras.push('dětská židlička');
@@ -321,12 +321,25 @@ function handleSubmit(d) {
       '\n\nZpráva:\n' + message;
     var ev = getCal().createAllDayEvent('Poptávka: ' + email, from, to, { description: description });
     ev.setColor(CalendarApp.EventColor.YELLOW);
-    var meta = { version: 1, reservationNumber: nextReservationNumber_(), status: 'Ke schválení', email: email, adults: adults, children: children,
+    var meta = { version: 1, reservationNumber: nextReservationNumber_(), status: 'Ke schválení', email: email, language: language, adults: adults, children: children,
       guests: guests, extras: extrasText, pricing: pricing, payments: [], notifications: {},
       createdAt: new Date().toISOString(), approvedAt: null, history: [], checkin: { completedAt: null, guestData: null } };
     addHistory_(meta, 'Vytvoření rezervace', 'host', { status: meta.status });
     saveReservationMeta_(ev, meta);
-    MailApp.sendEmail({ to: NOTIFY.join(','), replyTo: email, subject: 'Nová rezervace ke schválení – Costa Plana',
+    var requestMail = requestReceivedEmail_(language, d.from, d.to);
+    try {
+      var receivedAt = new Date().toISOString();
+      sendEmail_({ to: email, replyTo: OWNER, name: 'Apartmán 17', subject: requestMail.subject, body: requestMail.body });
+      meta.notifications.requestReceived = { state: 'sent', sentAt: receivedAt };
+      addHistory_(meta, 'Potvrzení přijetí poptávky odesláno', 'automatizace', { sentAt: receivedAt });
+    } catch (ackErr) {
+      var ackErrorAt = new Date().toISOString();
+      meta.notifications.requestReceived = { state: 'error', errorAt: ackErrorAt };
+      addHistory_(meta, 'Potvrzení přijetí poptávky se nepodařilo odeslat', 'automatizace', { message: String(ackErr).slice(0, 200) });
+      console.error('Request confirmation email failed: ' + String(ackErr).slice(0, 200));
+    }
+    saveReservationMeta_(ev, meta);
+    sendEmail_({ to: NOTIFY.join(','), replyTo: email, subject: 'Nová rezervace ke schválení – Apartmán 17',
       body: 'Nová rezervace čeká na schválení.\n\nČíslo rezervace / variabilní symbol: ' + meta.reservationNumber + '\nPříjezd: ' + czDate(d.from) + '\nOdjezd: ' + czDate(d.to) +
         '\nHosté: ' + guests + '\nPro děti: ' + extrasText + '\nCena za ubytování: ' + money(stay.accommodation) +
         '\nÚklid: ' + money(stay.cleaning) + '\nMístní poplatek: ' + money(stay.localFee) +
@@ -422,6 +435,96 @@ function peopleText_(adults, children) {
          children + (children === 1 ? ' dítě' : ' děti');
 }
 
+function reservationLanguage_(meta) {
+  var language = String(meta && meta.language || 'cs').toLowerCase();
+  return /^(?:cs|en|de)$/.test(language) ? language : 'cs';
+}
+
+function emailDate_(iso, language) {
+  var parts = String(iso || '').split('-');
+  if (parts.length !== 3) return iso;
+  var day = ('0' + Number(parts[2])).slice(-2), month = ('0' + Number(parts[1])).slice(-2), year = parts[0];
+  return day + '.' + month + '.' + year;
+}
+
+function emailFooter_(language) {
+  return language === 'en' ? 'Kind regards,\nApartment 17' :
+    language === 'de' ? 'Freundliche Grüße,\nApartment 17' :
+    'S pozdravem,\nApartmán 17';
+}
+
+function emailBodyReadable_(body) {
+  return String(body == null ? '' : body).replace(/\r\n?/g, '\n').split('\n')
+    .map(function(line) { return line.replace(/[ \t]+/g, ' ').trim(); })
+    .filter(function(line) { return line !== ''; }).join('\n');
+}
+
+function sendEmail_(options) {
+  options.body = emailBodyReadable_(options.body);
+  return MailApp.sendEmail(options);
+}
+
+function requestReceivedEmail_(language, fromIso, toIso) {
+  var from = emailDate_(fromIso, language), to = emailDate_(toIso, language), footer = emailFooter_(language);
+  if (language === 'en') return { subject: 'We received your booking request – Apartment 17', body:
+    'Hello,\n\nThank you for your booking request for Apartment 17.\n\nWe will review your requested dates and confirm availability and the next steps as soon as possible. Your reservation is not confirmed yet.\n\nRequested stay:\nArrival: ' + from + '\nDeparture: ' + to + '\n\n' + footer };
+  if (language === 'de') return { subject: 'Wir haben Ihre Buchungsanfrage erhalten – Apartment 17', body:
+    'Guten Tag,\n\nvielen Dank für Ihre Buchungsanfrage für das Apartment 17.\n\nWir prüfen Ihren gewünschten Zeitraum und bestätigen Ihnen so bald wie möglich die Verfügbarkeit und die nächsten Schritte. Ihre Reservierung ist noch nicht bestätigt.\n\nGewünschter Aufenthalt:\nAnreise: ' + from + '\nAbreise: ' + to + '\n\n' + footer };
+  return { subject: 'Poptávku jsme přijali – Apartmán 17', body:
+    'Dobrý den,\n\nděkujeme za vaši poptávku pobytu v Apartmánu 17.\n\nPoptávku prověříme a co nejdříve vám potvrdíme dostupnost a další postup. Rezervace zatím není potvrzena.\n\nPožadovaný pobyt:\nPříjezd: ' + from + '\nOdjezd: ' + to + '\n\n' + footer };
+}
+
+function emailMoney_(amount, language) {
+  return String(Math.round(Number(amount) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (language === 'cs' ? ' Kč' : ' CZK');
+}
+
+function emailMoneyText_(formatted, language) {
+  return language === 'cs' ? formatted : String(formatted || '').replace(/\s*Kč$/, ' CZK');
+}
+
+function localizedPeople_(adults, children, language) {
+  var a = Number(adults || 0), c = Number(children || 0);
+  if (language === 'en') return a + (a === 1 ? ' adult' : ' adults') + ', ' + c + (c === 1 ? ' child' : ' children');
+  if (language === 'de') return a + (a === 1 ? ' erwachsene Person' : ' Erwachsene') + ', ' + c + (c === 1 ? ' Kind' : ' Kinder');
+  return peopleText_(a, c);
+}
+
+function confirmationEmail_(info) {
+  var language = info.language || 'cs', from = emailDate_(info.from, language), to = emailDate_(info.to, language);
+  var counts = info.adults ? '\n' + (language === 'en' ? 'Adults: ' : language === 'de' ? 'Erwachsene: ' : 'Dospělí: ') + info.adults : '';
+  if (info.children !== '') counts += '\n' + (language === 'en' ? 'Children: ' + info.children + ' (exempt from the local fee)' : language === 'de' ? 'Kinder: ' + info.children + ' (von der örtlichen Abgabe befreit)' : 'Děti: ' + info.children + ' (bez místního poplatku)');
+  if (language === 'en') return { subject: 'Reservation confirmation – Apartment 17', body:
+    'Hello,\n\nwe are pleased to confirm your reservation at Apartment 17 (Černá v Pošumaví, Lake Lipno).\n\n' +
+    'Arrival: ' + from + '\nDeparture: ' + to + '\nGuests: ' + localizedPeople_(info.adults, info.children, language) + counts +
+    (info.localFee ? '\nLocal fee: ' + emailMoneyText_(info.localFee, language) : '') + (info.price ? '\nTotal stay price: ' + emailMoneyText_(info.price, language) : '') +
+    '\n\nPlease reply to this email if you have any questions or would like to arrange your arrival.\n\n' + emailFooter_(language) };
+  if (language === 'de') return { subject: 'Reservierungsbestätigung – Apartment 17', body:
+    'Guten Tag,\n\nwir bestätigen gerne Ihre Reservierung im Apartment 17 (Černá v Pošumaví, Lipno-Stausee).\n\n' +
+    'Anreise: ' + from + '\nAbreise: ' + to + '\nGäste: ' + localizedPeople_(info.adults, info.children, language) + counts +
+    (info.localFee ? '\nÖrtliche Abgabe: ' + emailMoneyText_(info.localFee, language) : '') + (info.price ? '\nGesamtpreis des Aufenthalts: ' + emailMoneyText_(info.price, language) : '') +
+    '\n\nBei Fragen oder zur Abstimmung Ihrer Ankunft antworten Sie bitte auf diese E-Mail.\n\n' + emailFooter_(language) };
+  return { subject: 'Potvrzení rezervace – Apartmán 17', body:
+    'Dobrý den,\n\nrádi potvrzujeme rezervaci Apartmánu 17 (Černá v Pošumaví, Lipno).\n\n' +
+    'Příjezd: ' + from + '\nOdjezd: ' + to + '\nHosté: ' + localizedPeople_(info.adults, info.children, language) + counts +
+    (info.localFee ? '\nMístní poplatek: ' + info.localFee : '') + (info.price ? '\nCena za pobyt: ' + info.price : '') +
+    '\n\nS dotazy nebo upřesněním příjezdu odpovězte prosím na tento e-mail.\n\n' + emailFooter_(language) };
+}
+
+function rejectionEmail_(language, fromIso, toIso, brief) {
+  language = /^(?:cs|en|de)$/.test(String(language || '')) ? language : 'cs';
+  var from = emailDate_(fromIso, language), to = emailDate_(toIso, language);
+  var footer = emailFooter_(language);
+  if (language === 'en') return { subject: 'Reservation request – Apartment 17', body:
+    'Hello,\nThank you for your interest in Apartment 17. Unfortunately, we could not approve your requested stay for ' + from + ' – ' + to + '.' +
+    '\nIf you are still interested, please reply to this email. We will try to find another date or a different solution that works for you.\n' + footer };
+  if (language === 'de') return { subject: 'Buchungsanfrage – Apartment 17', body:
+    'Guten Tag,\nVielen Dank für Ihr Interesse am Apartment 17. Leider konnten wir Ihre Buchungsanfrage für den Zeitraum ' + from + ' – ' + to + ' nicht bestätigen.' +
+    '\nWenn Sie weiterhin Interesse haben, antworten Sie bitte auf diese E-Mail. Wir versuchen, einen anderen Zeitraum oder eine passende Lösung für Sie zu finden.\n' + footer };
+  return { subject: brief ? 'Rezervace termínu – Apartmán 17' : 'Poptávka termínu – Apartmán 17', body:
+    'Dobrý den,\nděkujeme za váš zájem o Apartmán 17. Požadovanou rezervaci v termínu ' + from + ' – ' + to +
+    ' se nám bohužel nepodařilo schválit.\nPokud máte o pobyt stále zájem, ozvěte se nám prosím odpovědí na tento e-mail. Zkusíme společně najít jiný termín nebo vhodné řešení.\n' + footer };
+}
+
 function eventInfo(ev) {
   var tz = getCal().getTimeZone(), d = ev.getDescription() || '', t = ev.getTitle();
   var meta = readReservationMeta_(ev), plain = descriptionWithoutMeta_(d);
@@ -433,7 +536,7 @@ function eventInfo(ev) {
     id: ev.getId(), type: type, title: t, reservationNumber: meta ? (meta.reservationNumber || '') : '',
     from: Utilities.formatDate(ev.getStartTime(), tz, 'yyyy-MM-dd'),
     to: Utilities.formatDate(ev.getEndTime(), tz, 'yyyy-MM-dd'),
-    email: meta ? meta.email : get('E-mail'), guests: meta ? meta.guests : get('Hosté'),
+    email: meta ? meta.email : get('E-mail'), language: meta ? reservationLanguage_(meta) : 'cs', guests: meta ? meta.guests : get('Hosté'),
     adults: meta ? String(meta.adults) : get('Dospělí'), children: meta ? String(meta.children) : get('Počet dětí'),
     kids: meta ? meta.extras : get('Pro děti'), price: meta ? money(meta.pricing.total) : get('Cena'),
     localFee: meta ? money(meta.pricing.localFee) : get('Místní poplatek'),
@@ -450,26 +553,16 @@ function confirmEvent_(ev, sendMail) {
   ev.setTitle('Rezervace: ' + (i.email || 'host'));
   ev.setColor(CalendarApp.EventColor.GREEN);
   if (sendMail && i.email) {
-    MailApp.sendEmail({ to: i.email, replyTo: OWNER, name: 'Apartmán Costa Plana',
-      subject: 'Potvrzení rezervace – apartmán Costa Plana',
-      body: 'Dobrý den,\n\nrádi potvrzujeme rezervaci apartmánu Costa Plana (Černá v Pošumaví, Lipno).\n\n' +
-            'Příjezd: ' + czDate(i.from) + '\nOdjezd: ' + czDate(i.to) + '\nHosté: ' + i.guests +
-            (i.adults ? '\nDospělí: ' + i.adults : '') +
-            (i.children !== '' ? '\nDěti: ' + i.children + ' (bez místního poplatku)' : '') +
-            (i.localFee ? '\nMístní poplatek: ' + i.localFee : '') +
-            (i.price ? '\nCena za pobyt: ' + i.price : '') +
-            '\n\nS dotazy nebo upřesněním příjezdu odpovězte prosím na tento e-mail.\n\nS pozdravem\nApartmán 17 - Costa Plana' });
+    var mail = confirmationEmail_(i);
+    sendEmail_({ to: i.email, replyTo: OWNER, name: 'Apartmán 17', subject: mail.subject, body: mail.body });
   }
 }
 
 function rejectEvent_(ev, sendMail) {
   var i = eventInfo(ev);
   if (sendMail && i.email) {
-    MailApp.sendEmail({ to: i.email, replyTo: OWNER, name: 'Apartmán Costa Plana',
-      subject: 'Poptávka termínu – apartmán Costa Plana',
-      body: 'Dobrý den,\n\nděkujeme za zájem o apartmán Costa Plana. Bohužel vám v požadovaném termínu (' +
-            czDate(i.from) + ' – ' + czDate(i.to) + ') nemůžeme apartmán potvrdit.\n\n' +
-            'Rádi vám navrhneme jiný termín, stačí odpovědět na tento e-mail.\n\nS pozdravem\nApartmán 17 - Costa Plana' });
+    var mail = rejectionEmail_(i.language, i.from, i.to, false);
+    sendEmail_({ to: i.email, replyTo: OWNER, name: 'Apartmán 17', subject: mail.subject, body: mail.body });
   }
   ev.deleteEvent();
 }
@@ -588,7 +681,7 @@ function adminApprove_(id, actor) {
 
 function legacyMeta_(ev) {
   var info = eventInfo(ev), total = parseMoney_(info.price), fee = parseMoney_(info.localFee);
-  return { version: 1, status: 'Ke schválení', email: info.email, adults: Number(info.adults || 0),
+  return { version: 1, status: 'Ke schválení', email: info.email, language: 'cs', adults: Number(info.adults || 0),
     children: Number(info.children || 0), guests: info.guests || '', extras: info.kids || 'nic',
     pricing: { accommodationAmount: 0, cleaning: 0, localFee: fee, total: total, deposit: 0, nights: nightsBetween_(info.from, info.to) },
     payments: [], notifications: {}, createdAt: new Date().toISOString(), approvedAt: null,
@@ -624,12 +717,10 @@ function adminReject_(id, sendMail, actor) {
     meta.status = 'Zamítnutá'; meta.rejectedAt = new Date().toISOString();
     addHistory_(meta, 'Zamítnutí rezervace', actor, { status: meta.status });
     if (sendMail === true && meta.email) {
-      MailApp.sendEmail({ to: meta.email, replyTo: OWNER, name: 'Apartmán Costa Plana',
-        subject: 'Rezervace termínu – apartmán Costa Plana',
-        body: 'Dobrý den,\n\nděkujeme za zájem o apartmán Costa Plana. Požadovaný termín ' +
-          czDate(Utilities.formatDate(ev.getStartTime(), getCal().getTimeZone(), 'yyyy-MM-dd')) + ' – ' +
-          czDate(Utilities.formatDate(ev.getEndTime(), getCal().getTimeZone(), 'yyyy-MM-dd')) +
-          ' bohužel nemůžeme potvrdit.\n\nS pozdravem\nApartmán 17 - Costa Plana' });
+      var mail = rejectionEmail_(reservationLanguage_(meta),
+        Utilities.formatDate(ev.getStartTime(), getCal().getTimeZone(), 'yyyy-MM-dd'),
+        Utilities.formatDate(ev.getEndTime(), getCal().getTimeZone(), 'yyyy-MM-dd'), true);
+      sendEmail_({ to: meta.email, replyTo: OWNER, name: 'Apartmán 17', subject: mail.subject, body: mail.body });
     }
     ev.setTitle('Zamítnutá: ' + (meta.email || 'rezervace')); ev.setColor(CalendarApp.EventColor.GRAY);
     saveReservationMeta_(ev, meta); return { ok: true };
@@ -828,13 +919,13 @@ function processCheckoutReminder() {
       addHistory_(meta, 'Připomínka přípravy apartmánu', 'automatizace', { departure: departure, state: 'claimed' });
       saveReservationMeta_(ev, meta);
       try {
-        MailApp.sendEmail({
+        sendEmail_({
           to: NOTIFY.join(','),
           replyTo: OWNER,
-          name: 'Apartmán Costa Plana',
+          name: 'Apartmán 17',
           subject: 'Zítra končí pobyt – rezervace č. ' + meta.reservationNumber,
           body: 'Dobrý den,\n\npobyt z rezervace č. ' + meta.reservationNumber + ' končí zítra ' + czDate(departure) +
-            '.\nPokud bude potřeba, je třeba apartmán uklidit a připravit na další pobyt.\n\nS pozdravem\nApartmán 17 - Costa Plana'
+            '.\nPokud bude potřeba, je třeba apartmán uklidit a připravit na další pobyt.\n\nS pozdravem\nApartmán 17'
         });
         meta.notifications.checkoutReminder.state = 'sent';
         meta.notifications.checkoutReminder.sentAt = new Date().toISOString();
@@ -871,14 +962,14 @@ function processStayEndNotifications() {
       addHistory_(meta, 'Pobyt ukončen', 'automatizace', { departure: departure, state: 'claimed' });
       saveReservationMeta_(ev, meta);
       try {
-        MailApp.sendEmail({
+        sendEmail_({
           to: NOTIFY.join(','),
           replyTo: OWNER,
-          name: 'Apartmán 17 - Costa Plana',
+          name: 'Apartmán 17',
           subject: 'Pobyt ukončen – rezervace č. ' + meta.reservationNumber,
           body: 'Dobrý den,\n\npobyt z rezervace č. ' + meta.reservationNumber + ' skončil ' +
             (departure === todayKey ? 'dnes ' : 'dne ') + czDate(departure) +
-            '.\nStav rezervace byl změněn na „Pobyt ukončen“.\n\nS pozdravem\nApartmán 17 - Costa Plana'
+            '.\nStav rezervace byl změněn na „Pobyt ukončen“.\n\nS pozdravem\nApartmán 17'
         });
         meta.notifications.stayEnded.state = 'sent';
         meta.notifications.stayEnded.sentAt = new Date().toISOString();
@@ -896,34 +987,66 @@ function processStayEndNotifications() {
 function lifecycleEmailBody_(ev, meta, stage) {
   var from = Utilities.formatDate(ev.getStartTime(), getCal().getTimeZone(), 'yyyy-MM-dd');
   var to = Utilities.formatDate(ev.getEndTime(), getCal().getTimeZone(), 'yyyy-MM-dd');
-  var settings = lifecycleSettings_(), paid = totalPaid_(meta), remaining = Math.max(0, meta.pricing.total - paid);
-  var greeting = 'Dobrý den,\n\n';
-  if (stage === 'deposit') return { subject: 'Záloha k rezervaci – Costa Plana',
-    body: greeting + 'vaše rezervace apartmánu Costa Plana je schválena.\n\nPříjezd: ' + czDate(from) +
-      '\nOdjezd: ' + czDate(to) + '\nCena ubytování: ' + money(meta.pricing.accommodationAmount) +
-      '\nZáloha (50 % ceny ubytování): ' + money(meta.pricing.deposit) +
-      '\nK úhradě nyní: ' + money(Math.max(0, Number(meta.pricing.deposit || 0) - paid)) +
-      '\nCelková cena rezervace: ' + money(meta.pricing.total) +
-      '\n\nPlatbu prosím zašlete na účet: ' + settings.bankAccount +
-      (settings.accountName ? ' (' + settings.accountName + ')' : '') +
-      '\nVariabilní symbol: ' + meta.reservationNumber +
-      '\n\nS pozdravem\nApartmán 17 - Costa Plana' };
-  if (stage === 'balance') return { subject: (paid > 0 ? 'Doplatek rezervace – Costa Plana' : 'Platba rezervace – Costa Plana'),
-    body: greeting + (paid > 0
-      ? 'Blíží se váš pobyt v apartmánu Costa Plana. Prosíme o doplacení zbývající částky.'
-      : 'Vzhledem k blížícímu se termínu pobytu prosíme o úhradu celé ceny rezervace.') + '\n\nPříjezd: ' +
-      czDate(from) + '\nOdjezd: ' + czDate(to) + '\nCena celkem: ' + money(meta.pricing.total) +
-      '\nDosud uhrazeno: ' + money(paid) + '\nZbývá uhradit: ' + money(remaining) +
-      '\n\nÚčet: ' + settings.bankAccount + (settings.accountName ? ' (' + settings.accountName + ')' : '') +
-      '\nVariabilní symbol: ' + meta.reservationNumber + '\n\nS pozdravem\nApartmán 17 - Costa Plana' };
-  if (stage === 'code') return { subject: 'Přístupový kód k apartmánu Costa Plana', body: greeting + 'váš online check-in je dokončen. Přístupový kód: ' + settings.accessCode + '\n\nS pozdravem\nApartmán 17 - Costa Plana' };
-  if (stage === 'checkin') return { subject: 'Online check-in před pobytem – Costa Plana',
-    body: greeting + 'vaše rezervace je plně uhrazena. Vyplňte prosím online check-in před příjezdem:\n\n' +
-      webCheckinUrl_(meta.checkin.url) + '\n\nPříjezd: ' + czDate(from) + '\nOdjezd: ' + czDate(to) +
-      '\n\nPo dokončení vám zašleme přístupový kód k apartmánu.\n\nS pozdravem\nApartmán 17 - Costa Plana' };
+  var settings = lifecycleSettings_(), paid = totalPaid_(meta), remaining = Math.max(0, meta.pricing.total - paid), language = reservationLanguage_(meta);
+  var arrival = emailDate_(from, language), departure = emailDate_(to, language), footer = emailFooter_(language);
+  function mailMoney(amount) { return emailMoney_(amount, language); }
+  if (stage === 'deposit') {
+    if (language === 'en') return { subject: 'Reservation deposit – Apartment 17', body:
+      'Hello,\n\nyour reservation at Apartment 17 has been approved.\n\nArrival: ' + arrival + '\nDeparture: ' + departure +
+      '\nAccommodation price: ' + mailMoney(meta.pricing.accommodationAmount) + '\nDeposit (50% of accommodation): ' + mailMoney(meta.pricing.deposit) +
+      '\nDue now: ' + mailMoney(Math.max(0, Number(meta.pricing.deposit || 0) - paid)) + '\nTotal reservation price: ' + mailMoney(meta.pricing.total) +
+      '\n\nPlease send the payment to: ' + settings.bankAccount + (settings.accountName ? ' (' + settings.accountName + ')' : '') +
+      '\nPayment reference: ' + meta.reservationNumber + '\n\n' + footer };
+    if (language === 'de') return { subject: 'Anzahlung zur Reservierung – Apartment 17', body:
+      'Guten Tag,\n\nIhre Reservierung im Apartment 17 wurde bestätigt.\n\nAnreise: ' + arrival + '\nAbreise: ' + departure +
+      '\nÜbernachtungspreis: ' + mailMoney(meta.pricing.accommodationAmount) + '\nAnzahlung (50 % des Übernachtungspreises): ' + mailMoney(meta.pricing.deposit) +
+      '\nJetzt fällig: ' + mailMoney(Math.max(0, Number(meta.pricing.deposit || 0) - paid)) + '\nGesamtpreis der Reservierung: ' + mailMoney(meta.pricing.total) +
+      '\n\nBitte überweisen Sie den Betrag auf folgendes Konto: ' + settings.bankAccount + (settings.accountName ? ' (' + settings.accountName + ')' : '') +
+      '\nVerwendungszweck: ' + meta.reservationNumber + '\n\n' + footer };
+    return { subject: 'Záloha k rezervaci – Apartmán 17', body:
+      'Dobrý den,\n\nvaše rezervace Apartmánu 17 je schválena.\n\nPříjezd: ' + arrival + '\nOdjezd: ' + departure +
+      '\nCena ubytování: ' + mailMoney(meta.pricing.accommodationAmount) + '\nZáloha (50 % ceny ubytování): ' + mailMoney(meta.pricing.deposit) +
+      '\nK úhradě nyní: ' + mailMoney(Math.max(0, Number(meta.pricing.deposit || 0) - paid)) + '\nCelková cena rezervace: ' + mailMoney(meta.pricing.total) +
+      '\n\nPlatbu prosím zašlete na účet: ' + settings.bankAccount + (settings.accountName ? ' (' + settings.accountName + ')' : '') +
+      '\nVariabilní symbol: ' + meta.reservationNumber + '\n\n' + footer };
+  }
+  if (stage === 'balance') {
+    if (language === 'en') return { subject: paid > 0 ? 'Remaining balance – Apartment 17' : 'Reservation payment – Apartment 17', body:
+      'Hello,\n\n' + (paid > 0 ? 'Your stay at Apartment 17 is approaching. Please pay the remaining balance.' : 'As your stay is approaching, please pay the full reservation amount.') +
+      '\n\nArrival: ' + arrival + '\nDeparture: ' + departure + '\nTotal price: ' + mailMoney(meta.pricing.total) + '\nPaid so far: ' + mailMoney(paid) +
+      '\nRemaining balance: ' + mailMoney(remaining) + '\n\nAccount: ' + settings.bankAccount + (settings.accountName ? ' (' + settings.accountName + ')' : '') +
+      '\nPayment reference: ' + meta.reservationNumber + '\n\n' + footer };
+    if (language === 'de') return { subject: paid > 0 ? 'Restzahlung zur Reservierung – Apartment 17' : 'Zahlung der Reservierung – Apartment 17', body:
+      'Guten Tag,\n\n' + (paid > 0 ? 'Ihr Aufenthalt im Apartment 17 rückt näher. Bitte überweisen Sie den Restbetrag.' : 'Da Ihr Aufenthalt näher rückt, bitten wir Sie um die Zahlung des Gesamtbetrags.') +
+      '\n\nAnreise: ' + arrival + '\nAbreise: ' + departure + '\nGesamtpreis: ' + mailMoney(meta.pricing.total) + '\nBereits bezahlt: ' + mailMoney(paid) +
+      '\nNoch zu zahlen: ' + mailMoney(remaining) + '\n\nKonto: ' + settings.bankAccount + (settings.accountName ? ' (' + settings.accountName + ')' : '') +
+      '\nVerwendungszweck: ' + meta.reservationNumber + '\n\n' + footer };
+    return { subject: paid > 0 ? 'Doplatek rezervace – Apartmán 17' : 'Platba rezervace – Apartmán 17', body:
+      'Dobrý den,\n\n' + (paid > 0 ? 'Blíží se váš pobyt v Apartmánu 17. Prosíme o doplacení zbývající částky.' : 'Vzhledem k blížícímu se termínu pobytu prosíme o úhradu celé ceny rezervace.') +
+      '\n\nPříjezd: ' + arrival + '\nOdjezd: ' + departure + '\nCena celkem: ' + mailMoney(meta.pricing.total) + '\nDosud uhrazeno: ' + mailMoney(paid) +
+      '\nZbývá uhradit: ' + mailMoney(remaining) + '\n\nÚčet: ' + settings.bankAccount + (settings.accountName ? ' (' + settings.accountName + ')' : '') +
+      '\nVariabilní symbol: ' + meta.reservationNumber + '\n\n' + footer };
+  }
+  if (stage === 'code') {
+    if (language === 'en') return { subject: 'Access code for Apartment 17', body: 'Hello,\n\nyour online check-in is complete. Access code: ' + settings.accessCode + '\n\n' + footer };
+    if (language === 'de') return { subject: 'Zugangscode für Apartment 17', body: 'Guten Tag,\n\nIhr Online-Check-in ist abgeschlossen. Zugangscode: ' + settings.accessCode + '\n\n' + footer };
+    return { subject: 'Přístupový kód k Apartmánu 17', body: 'Dobrý den,\n\nváš online check-in je dokončen. Přístupový kód: ' + settings.accessCode + '\n\n' + footer };
+  }
+  if (stage === 'checkin') {
+    var url = webCheckinUrl_(meta.checkin.url, language);
+    if (language === 'en') return { subject: 'Online check-in before your stay – Apartment 17', body:
+      'Hello,\n\nyour reservation is paid in full. Please complete online check-in before arrival:\n\n' + url +
+      '\n\nArrival: ' + arrival + '\nDeparture: ' + departure + '\n\nWe will send you the apartment access code once check-in is complete.\n\n' + footer };
+    if (language === 'de') return { subject: 'Online-Check-in vor Ihrem Aufenthalt – Apartment 17', body:
+      'Guten Tag,\n\nIhre Reservierung ist vollständig bezahlt. Bitte führen Sie den Online-Check-in vor Ihrer Anreise durch:\n\n' + url +
+      '\n\nAnreise: ' + arrival + '\nAbreise: ' + departure + '\n\nNach Abschluss senden wir Ihnen den Zugangscode für das Apartment.\n\n' + footer };
+    return { subject: 'Online check-in před pobytem – Apartmán 17', body:
+      'Dobrý den,\n\nvaše rezervace je plně uhrazena. Vyplňte prosím online check-in před příjezdem:\n\n' + url +
+      '\n\nPříjezd: ' + arrival + '\nOdjezd: ' + departure + '\n\nPo dokončení vám zašleme přístupový kód k apartmánu.\n\n' + footer };
+  }
   return null;
 }
-function createPaymentQr_(account, amount, variableSymbol) {
+function createPaymentQr_(account, amount, variableSymbol, language) {
   try {
     var raw = String(account || '').replace(/\s+/g, '').toUpperCase();
     var prefix = '', number = '', bank = '';
@@ -936,12 +1059,26 @@ function createPaymentQr_(account, amount, variableSymbol) {
     }
     if (prefix === '0') prefix = '';
     if (number === '0' || !number || !bank || !isFinite(amount) || Number(amount) <= 0) return null;
-    var params = { accountPrefix: prefix, accountNumber: number, bankCode: bank, amount: Number(amount).toFixed(2), currency: 'CZK', vs: String(variableSymbol || '').replace(/\D/g, '').slice(0, 10), message: 'Rezervace ' + String(variableSymbol || ''), size: '220' };
+    var paymentLabel = language === 'en' ? 'Booking ' : language === 'de' ? 'Reservierung ' : 'Rezervace ';
+    var params = { accountNumber: number, bankCode: bank, amount: Number(amount).toFixed(2), currency: 'CZK', vs: String(variableSymbol || '').replace(/\D/g, '').slice(0, 10), message: paymentLabel + String(variableSymbol || ''), size: '220' };
+    if (prefix) params.accountPrefix = prefix;
     var query = Object.keys(params).map(function(k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]); }).join('&');
     var response = UrlFetchApp.fetch('https://api.paylibo.com/paylibo/generator/czech/image?' + query, { muteHttpExceptions: true });
-    if (response.getResponseCode() !== 200 || !/^image\/png/i.test(response.getHeaders()['Content-Type'] || '')) return null;
-    return response.getBlob().setName('qr-platba.png');
-  } catch (err) { return null; }
+    var responseCode = response.getResponseCode();
+    if (responseCode !== 200) {
+      console.warn('Payment QR generation failed: HTTP ' + responseCode);
+      return null;
+    }
+    var content = response.getContent(), pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
+    if (!content || content.length < pngSignature.length || !pngSignature.every(function(byte, index) { return (content[index] & 255) === byte; })) {
+      console.warn('Payment QR generation failed: response was not a PNG image');
+      return null;
+    }
+    return response.getBlob().setContentType('image/png').setName('qr-platba.png');
+  } catch (err) {
+    console.error('Payment QR generation failed: ' + String(err).slice(0, 200));
+    return null;
+  }
 }
 
 function sendLifecycleEmail_(ev, meta, stage, manual, actor) {
@@ -967,7 +1104,7 @@ function sendLifecycleEmail_(ev, meta, stage, manual, actor) {
       var checkout = ev.getEndTime(), expires = new Date(checkout.getTime() + 86400000);
       meta.checkin.expiresAt = expires.getTime();
       meta.checkin.url = getCheckinPage_() + '?id=' +
-        encodeURIComponent(ev.getId()) + '&token=' + encodeURIComponent(token);
+        encodeURIComponent(ev.getId()) + '&token=' + encodeURIComponent(token) + '&lang=' + encodeURIComponent(reservationLanguage_(meta));
     }
   }
   var notice = meta.notifications || (meta.notifications = {});
@@ -982,19 +1119,24 @@ function sendLifecycleEmail_(ev, meta, stage, manual, actor) {
   try {
     var mail = lifecycleEmailBody_(ev, meta, stage);
     if (!mail) return { ok: false, error: 'stage' };
-    var qr = (stage === 'deposit' || stage === 'balance') ? createPaymentQr_(settings.bankAccount, stage === 'deposit' ? Math.max(0, Number(meta.pricing.deposit || 0) - totalPaid_(meta)) : Math.max(0, Number(meta.pricing.total || 0) - totalPaid_(meta)), meta.reservationNumber) : null;
-    var emailOptions = { to: meta.email, replyTo: OWNER, name: 'Apartmán Costa Plana', subject: mail.subject, body: mail.body };
+    var language = reservationLanguage_(meta);
+    var qr = (stage === 'deposit' || stage === 'balance') ? createPaymentQr_(settings.bankAccount, stage === 'deposit' ? Math.max(0, Number(meta.pricing.deposit || 0) - totalPaid_(meta)) : Math.max(0, Number(meta.pricing.total || 0) - totalPaid_(meta)), meta.reservationNumber, language) : null;
+    var emailOptions = { to: meta.email, replyTo: OWNER, name: 'Apartmán 17', subject: mail.subject, body: mail.body };
     if (qr) {
-      var signature = '\n\nS pozdravem\nApartmán 17 - Costa Plana';
+      emailOptions.attachments = [qr.copyBlob().setContentType('image/png').setName('qr-platba.png')];
+      var signature = '\n\n' + emailFooter_(language);
       var markerAt = mail.body.lastIndexOf(signature);
       var beforeSignature = markerAt >= 0 ? mail.body.slice(0, markerAt) : mail.body;
-      var signatureHtml = markerAt >= 0 ? '<br><br>' + esc('S pozdravem\nApartmán 17 - Costa Plana') : '';
-      emailOptions.htmlBody = '<div style="font-family:Arial,sans-serif;white-space:pre-line">' + esc(beforeSignature) +
-        '<br><br><strong>QR platba</strong><br><img src="cid:paymentQr" alt="QR kód pro platbu" width="220" height="220">' +
-        signatureHtml + '</div>';
-      emailOptions.inlineImages = { paymentQr: qr };
+      var signatureHtml = markerAt >= 0 ? '<br>' + esc(emailBodyReadable_(emailFooter_(language))).replace(/\n/g, '<br>') : '';
+      emailOptions.body = emailBodyReadable_(mail.body);
+      emailOptions.htmlBody = '<span style="font-family:Arial,sans-serif">' + esc(emailBodyReadable_(beforeSignature)).replace(/\n/g, '<br>') +
+        '<br><strong>' + esc(language === 'en' ? 'QR payment' : language === 'de' ? 'QR-Zahlung' : 'QR platba') + '</strong><br><img src="cid:paymentQr" alt="' + esc(language === 'en' ? 'Payment QR code' : language === 'de' ? 'QR-Code für die Zahlung' : 'QR kód pro platbu') + '" width="220" height="220">' +
+        signatureHtml + '</span>';
+      emailOptions.inlineImages = { paymentQr: qr.copyBlob().setContentType('image/png').setName('qr-platba.png') };
+    } else if (stage === 'deposit' || stage === 'balance') {
+      addHistory_(meta, 'QR kód platby se nepodařilo vytvořit', actor, { stage: stage });
     }
-    MailApp.sendEmail(emailOptions);
+    sendEmail_(emailOptions);
     var sentAt = new Date().toISOString();
     if (!manual) { notice[stage].state = 'sent'; notice[stage].sentAt = sentAt; }
     if (stage === 'checkin') meta.checkin.invitedAt = sentAt;
@@ -1139,13 +1281,24 @@ function completeCheckin_(id, token, guests) {
     addHistory_(meta, 'Online check-in dokončen', meta.email, { guests: clean.length });
     refreshReservationStatus_(meta); saveReservationMeta_(ev, meta);
     try {
-      MailApp.sendEmail({ to: meta.email, replyTo: OWNER, name: 'Apartmán Costa Plana',
+      var language = reservationLanguage_(meta), arrival = emailDate_(Utilities.formatDate(ev.getStartTime(), getCal().getTimeZone(), 'yyyy-MM-dd'), language);
+      var departure = emailDate_(Utilities.formatDate(ev.getEndTime(), getCal().getTimeZone(), 'yyyy-MM-dd'), language);
+      var accessMail = language === 'en' ? {
+        subject: 'Online check-in complete – apartment access',
+        body: 'Hello,\n\nyour online check-in for Apartment 17 is complete.\n\nYour apartment access code: ' + settings.accessCode +
+          '\n\nArrival: ' + arrival + '\nDeparture: ' + departure + '\n\n' + emailFooter_(language)
+      } : language === 'de' ? {
+        subject: 'Online-Check-in abgeschlossen – Zugang zum Apartment',
+        body: 'Guten Tag,\n\nIhr Online-Check-in für das Apartment 17 ist abgeschlossen.\n\nIhr Zugangscode für das Apartment: ' + settings.accessCode +
+          '\n\nAnreise: ' + arrival + '\nAbreise: ' + departure + '\n\n' + emailFooter_(language)
+      } : {
         subject: 'Online check-in dokončen – přístup do apartmánu',
-        body: 'Dobrý den,\n\nonline check-in k rezervaci apartmánu Costa Plana je dokončen.\n\n' +
+        body: 'Dobrý den,\n\nonline check-in k rezervaci Apartmánu 17 je dokončen.\n\n' +
           'Váš přístupový kód k apartmánu: ' + settings.accessCode +
-          '\n\nPříjezd: ' + czDate(Utilities.formatDate(ev.getStartTime(), getCal().getTimeZone(), 'yyyy-MM-dd')) +
-          '\nOdjezd: ' + czDate(Utilities.formatDate(ev.getEndTime(), getCal().getTimeZone(), 'yyyy-MM-dd')) +
-          '\n\nS pozdravem\nApartmán 17 - Costa Plana' });
+          '\n\nPříjezd: ' + arrival + '\nOdjezd: ' + departure + '\n\n' + emailFooter_(language)
+      };
+      sendEmail_({ to: meta.email, replyTo: OWNER, name: 'Apartmán 17',
+        subject: accessMail.subject, body: accessMail.body });
       meta.notifications.code.state = 'sent'; meta.notifications.code.sentAt = new Date().toISOString();
       addHistory_(meta, 'E-mail s přístupovým kódem odeslán', 'system', {});
       saveReservationMeta_(ev, meta);
@@ -1173,7 +1326,7 @@ function parseDate(v) {
   if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
   return date;
 }
-function czDate(iso) { var a = String(iso).split('-'); return a.length === 3 ? Number(a[2]) + '. ' + Number(a[1]) + '. ' + a[0] : iso; }
+function czDate(iso) { return emailDate_(iso, 'cs'); }
 function money(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' Kč'; }
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
