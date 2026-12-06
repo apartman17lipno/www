@@ -444,9 +444,9 @@ function emailDate_(iso, language) {
   var parts = String(iso || '').split('-');
   if (parts.length !== 3) return iso;
   var day = Number(parts[2]), month = Number(parts[1]), year = parts[0];
-  if (language === 'en') return day + ' ' + ['January','February','March','April','May','June','July','August','September','October','November','December'][month - 1] + ' ' + year;
-  if (language === 'de') return day + '. ' + ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][month - 1] + ' ' + year;
-  return day + '. ' + month + '. ' + year;
+  if (language === 'en') return day + '\u00A0' + ['January','February','March','April','May','June','July','August','September','October','November','December'][month - 1] + '\u00A0' + year;
+  if (language === 'de') return day + '.\u00A0' + ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][month - 1] + '\u00A0' + year;
+  return day + '.' + month + '.\u00A0' + year;
 }
 
 function emailFooter_(language) {
