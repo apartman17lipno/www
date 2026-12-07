@@ -30,7 +30,7 @@
   Object.assign(translations.en,{
     'Apartmán 17 Costa Plana – ubytování u Lipna, Černá v Pošumaví':'Apartment 17 Costa Plana – accommodation by Lake Lipno, Černá v Pošumaví',
     'Ubytování u Lipna v Černé v Pošumaví: Apartmán 17 pro až 4 hosty, výhled na jezero, vybavená kuchyň, Wi-Fi a parkování zdarma. Poptávejte volný termín.':'Stay by Lake Lipno in Černá v Pošumaví: Apartment 17 for up to 4 guests, lake views, equipped kitchen, Wi-Fi and free parking. Ask about available dates.',
-    'Apartmán 17 Costa Plana – ubytování u Lipna':'Apartment 17 Costa Plana – accommodation by Lake Lipno',
+    'Apartmán 17 – ubytování u Lipna':'Apartment 17 – accommodation by Lake Lipno',
     'Hledáte ubytování v Černé v Pošumaví u Lipna? Apartmán 17 v resortu Costa Plana nabízí pohodlí až pro 4 hosty, vybavenou kuchyň a výhled na jezero.':'Looking for accommodation in Černá v Pošumaví by Lake Lipno? Apartment 17 at Costa Plana resort offers a comfortable stay for up to 4 guests, an equipped kitchen and lake views.',
     'Poptat volný termín':'Ask about available dates',
     'Apartmán 17 – Costa Plana':'Apartment 17 – Costa Plana','4 osoby':'4 guests',
@@ -47,7 +47,7 @@
   Object.assign(translations.de,{
     'Apartmán 17 Costa Plana – ubytování u Lipna, Černá v Pošumaví':'Apartment 17 Costa Plana – Unterkunft am Lipno-Stausee, Černá v Pošumaví',
     'Ubytování u Lipna v Černé v Pošumaví: Apartmán 17 pro až 4 hosty, výhled na jezero, vybavená kuchyň, Wi-Fi a parkování zdarma. Poptávejte volný termín.':'Unterkunft am Lipno-Stausee in Černá v Pošumaví: Apartment 17 für bis zu 4 Gäste mit Seeblick, einer ausgestatteten Küche und kostenlosen Parkplätzen. Wunschtermin anfragen.',
-    'Apartmán 17 Costa Plana – ubytování u Lipna':'Apartment 17 Costa Plana – Unterkunft am Lipno-Stausee',
+    'Apartmán 17 – ubytování u Lipna':'Apartment 17 – Unterkunft am Lipno-Stausee',
     'Hledáte ubytování v Černé v Pošumaví u Lipna? Apartmán 17 v resortu Costa Plana nabízí pohodlí až pro 4 hosty, vybavenou kuchyň a výhled na jezero.':'Suchen Sie eine Unterkunft in Černá v Pošumaví am Lipno-Stausee? Apartment 17 im Resort Costa Plana bietet Platz für bis zu 4 Gäste, eine ausgestattete Küche und Seeblick.',
     'Poptat volný termín':'Verfügbarkeit anfragen',
     'Apartmán 17 – Costa Plana':'Apartment 17 – Costa Plana','4 osoby':'4 Personen',
