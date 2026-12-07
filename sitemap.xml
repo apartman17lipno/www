@@ -1,15 +1,58 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://apartman17lipno.cz/</loc>
-    <lastmod>2026-12-06</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://apartman17lipno.cz/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://apartman17lipno.cz/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://apartman17lipno.cz/?lang=de" />
+  </url>
+  <url>
+    <loc>https://apartman17lipno.cz/?lang=en</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://apartman17lipno.cz/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://apartman17lipno.cz/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://apartman17lipno.cz/?lang=de" />
+  </url>
+  <url>
+    <loc>https://apartman17lipno.cz/?lang=de</loc>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://apartman17lipno.cz/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://apartman17lipno.cz/?lang=en" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://apartman17lipno.cz/?lang=de" />
   </url>
   <url>
     <loc>https://apartman17lipno.cz/rezervacni-a-storno-podminky.html</loc>
     <lastmod>2026-12-06</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://apartman17lipno.cz/rezervacni-a-storno-podminky.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://apartman17lipno.cz/rezervacni-a-storno-podminky.html?lang=en" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://apartman17lipno.cz/rezervacni-a-storno-podminky.html?lang=de" />
+  </url>
+  <url>
+    <loc>https://apartman17lipno.cz/rezervacni-a-storno-podminky.html?lang=en</loc>
+    <lastmod>2026-12-06</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://apartman17lipno.cz/rezervacni-a-storno-podminky.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://apartman17lipno.cz/rezervacni-a-storno-podminky.html?lang=en" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://apartman17lipno.cz/rezervacni-a-storno-podminky.html?lang=de" />
+  </url>
+  <url>
+    <loc>https://apartman17lipno.cz/rezervacni-a-storno-podminky.html?lang=de</loc>
+    <lastmod>2026-12-06</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+    <xhtml:link rel="alternate" hreflang="cs" href="https://apartman17lipno.cz/rezervacni-a-storno-podminky.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://apartman17lipno.cz/rezervacni-a-storno-podminky.html?lang=en" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://apartman17lipno.cz/rezervacni-a-storno-podminky.html?lang=de" />
   </url>
 </urlset>
