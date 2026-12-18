@@ -25,13 +25,13 @@ var MAX_NIGHTS = 60;                     // nejdelší povolený pobyt
 var DEFAULT_PRICES = {   // výchozí ceník; po prvním uložení v administraci platí uložený
   cleaning: 1000, perPersonNight: 40, defaultPrice: 1400,
   rules: [   // pozdější pravidlo přebíjí dřívější; datum MM-DD, od > do = přes konec roku
-    { label: 'Leden', from: '01-01', to: '01-31', price: 1400 },
-    { label: 'Únor', from: '02-01', to: '02-29', price: 2000 },
-    { label: 'Březen – květen', from: '03-01', to: '05-31', price: 1400 },
-    { label: 'Červen', from: '06-01', to: '06-30', price: 2000 },
-    { label: 'Červenec – srpen', from: '07-01', to: '08-31', price: 2500 },
-    { label: 'Září – prosinec', from: '09-01', to: '12-31', price: 1400 },
-    { label: '21. 12. – 2. 1.', from: '12-21', to: '01-02', price: 2000 }
+    { label: 'Leden', from: '01-01', to: '01-31', price: 1400, channel: 'local' },
+    { label: 'Únor', from: '02-01', to: '02-29', price: 2000, channel: 'local' },
+    { label: 'Březen – květen', from: '03-01', to: '05-31', price: 1400, channel: 'local' },
+    { label: 'Červen', from: '06-01', to: '06-30', price: 2000, channel: 'local' },
+    { label: 'Červenec – srpen', from: '07-01', to: '08-31', price: 2500, channel: 'local' },
+    { label: 'Září – prosinec', from: '09-01', to: '12-31', price: 1400, channel: 'local' },
+    { label: '21. 12. – 2. 1.', from: '12-21', to: '01-02', price: 2000, channel: 'local' }
   ]
 };
 
@@ -424,7 +424,8 @@ function validatePrices(p) {
   for (var i = 0; i < p.rules.length; i++) {
     var r = p.rules[i], price = num(r.price);
     if (price === null || !md.test(String(r.from)) || !md.test(String(r.to))) return null;
-    o.rules.push({ label: String(r.label || '').slice(0, 80), from: r.from, to: r.to, price: price });
+    o.rules.push({ label: String(r.label || '').slice(0, 80), from: r.from, to: r.to, price: price,
+      channel: r.channel === 'trevlix' ? 'trevlix' : 'local' });
   }
   return o;
 }
