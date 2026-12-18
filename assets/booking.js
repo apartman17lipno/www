@@ -22,7 +22,7 @@
   var bookingDetails=document.getElementById('booking-details');
   var trevlixBooking=document.getElementById('trevlix-booking');
   var mixedBooking=document.getElementById('mixed-booking');
-  var busy={}, status='', selFrom='', selTo='', limit='9999-12-31';
+  var busy={}, status='', selFrom='', selTo='', limit='9999-12-31',busyRequest=0;
   function p2(n){return n<10?'0'+n:''+n;}
   function iso(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());}
   function parse(s){var a=s.split('-');return new Date(+a[0],+a[1]-1,+a[2]);}
@@ -172,15 +172,25 @@
   }
   calEl.addEventListener('click',function(e){
     var t=e.target.closest?e.target.closest('button'):null; if(!t) return;
-    if(t.getAttribute('data-nav')){view=new Date(view.getFullYear(),view.getMonth()+ +t.getAttribute('data-nav'),1);render();return;}
+    if(t.getAttribute('data-nav')){view=new Date(view.getFullYear(),view.getMonth()+ +t.getAttribute('data-nav'),1);render();loadBusy();return;}
     if(t.getAttribute('data-d')) pick(t.getAttribute('data-d'));
   });
+  document.getElementById('trevlix-link').addEventListener('click',function(){
+    if(!selFrom||!selTo||stayChannel()!=='trevlix')return;
+    fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'trevlixHandoff',data:{from:selFrom,to:selTo,language:I18N.lang}}),keepalive:true}).catch(function(){});
+  });
+  function visibleRange(){
+    var start=new Date(view.getFullYear(),view.getMonth(),1),end=new Date(view.getFullYear(),view.getMonth()+2,1);
+    return {from:iso(start),to:iso(end)};
+  }
   function loadBusy(){
-    status='Načítám obsazené termíny…';render();
-    return jsonp({action:'busy'}).then(function(j){
-      busy={};(j.busy||[]).forEach(function(d){busy[d]=1;});status='';
+    var request=++busyRequest;status='Načítám obsazené termíny…';render();
+    var range=visibleRange();
+    return jsonp({action:'busy',from:range.from,to:range.to}).then(function(j){
+      if(request!==busyRequest)return;
+      busy={};(j.busy||[]).forEach(function(d){busy[d]=1;});status=j.trevlixUnavailable?T('Dostupnost Trevlixu není právě ověřena. Konečný stav ověří rezervační systém.') : '';
       if(selFrom&&selTo){for(var d=selFrom;d<selTo;d=addDays(d,1)){if(busy[d]){reset();break;}}}
-    }).catch(function(){status='Dostupnost se nepodařilo načíst, termín ověříme po odeslání.';}).then(render);
+    }).catch(function(){if(request===busyRequest)status='Dostupnost se nepodařilo načíst, termín ověříme po odeslání.';}).then(render);
   }
   var form=document.getElementById('inq');
   form.addEventListener('submit',function(e){

@@ -97,6 +97,8 @@
   translations.de['Lanovka a zasněžené sjezdovky v zimní krajině']='Skilift und verschneite Pisten in winterlicher Landschaft';
   translations.en['Burger, hranolky a pivo na terase restaurace Lokálka']='Burger, fries and beer on the terrace of Lokálka restaurant';
   translations.de['Burger, hranolky a pivo na terase restaurace Lokálka']='Burger, Pommes und Bier auf der Terrasse des Restaurants Lokálka';
+  translations.en['Dostupnost Trevlixu není právě ověřena. Konečný stav ověří rezervační systém.']='Trevlix availability has not been checked. The booking system will confirm the final availability.';
+  translations.de['Dostupnost Trevlixu není právě ověřena. Konečný stav ověří rezervační systém.']='Die Verfügbarkeit bei Trevlix wurde noch nicht geprüft. Das Buchungssystem bestätigt die endgültige Verfügbarkeit.';
   var allowed={cs:true,en:true,de:true},params=new URLSearchParams(location.search),requested=params.get('lang'),saved='';
   try{saved=localStorage.getItem('cp-language')||'';}catch(e){}
   var lang=allowed[requested]?requested:(allowed[saved]?saved:'cs');
