@@ -390,14 +390,6 @@ function publicBusy_(from, to) {
   if (!validDateKey_(from) || !validDateKey_(to) || to <= from) return { ok: false, error: 'dates', busy: busy };
   var days = nightsBetween_(from, to);
   if (days > 93) return { ok: false, error: 'range', busy: busy };
-  var prices = getPrices(), hasTrevlix = false;
-  for (var day = from; day < to; ) {
-    var md = day.slice(5), channel = 'local';
-    prices.rules.forEach(function (r) { if (r.from <= r.to ? md >= r.from && md <= r.to : md >= r.from || md <= r.to) channel = r.channel === 'trevlix' ? 'trevlix' : 'local'; });
-    if (channel === 'trevlix') { hasTrevlix = true; break; }
-    var parts = day.split('-'); day = Utilities.formatDate(new Date(Date.UTC(+parts[0], +parts[1] - 1, +parts[2] + 1)), 'UTC', 'yyyy-MM-dd');
-  }
-  if (!hasTrevlix) return result;
   try {
     var monthStart = new Date(Date.UTC(+from.slice(0, 4), +from.slice(5, 7) - 1, 1));
     while (Utilities.formatDate(monthStart, 'UTC', 'yyyy-MM-dd') < to) {
