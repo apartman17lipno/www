@@ -206,6 +206,7 @@ function adminCall_(d) {
     adminAdd: adminAdd_, adminSavePrices: adminSavePrices_,
     adminRecordPayment: adminRecordPayment_, adminResendEmail: adminResendEmail_,
     adminReschedule: adminReschedule_, adminSaveLifecycleSettings: adminSaveLifecycleSettings_,
+    adminDeleteTrevlixHandoff: adminDeleteTrevlixHandoff_,
     adminMigrateLegacy: adminMigrateLegacy_, adminGuestbookPdf: adminGuestbookPdf_
   };
   if (!Object.prototype.hasOwnProperty.call(funcs, name)) return { ok: false, error: 'fn' };
@@ -464,7 +465,7 @@ function recordTrevlixHandoff_(d) {
   var lock = LockService.getScriptLock(); lock.waitLock(10000);
   try {
     var p = PropertiesService.getScriptProperties(), key = 'trevlix_handoffs', list = JSON.parse(p.getProperty(key) || '[]');
-    list.push({ from: from, to: to, language: language, at: new Date().toISOString() });
+    list.push({ id: Utilities.getUuid(), from: from, to: to, language: language, at: new Date().toISOString() });
     if (list.length > 50) list = list.slice(list.length - 50);
     p.setProperty(key, JSON.stringify(list));
   } finally { lock.releaseLock(); }
@@ -474,6 +475,19 @@ function recordTrevlixHandoff_(d) {
 function getTrevlixHandoffs_() {
   try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('trevlix_handoffs') || '[]').reverse(); }
   catch (e) { return []; }
+}
+
+function adminDeleteTrevlixHandoff_(id) {
+  id = String(id || '');
+  if (!id) return { ok: false, error: 'notfound' };
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var p = PropertiesService.getScriptProperties(), key = 'trevlix_handoffs', list = JSON.parse(p.getProperty(key) || '[]');
+    var remaining = list.filter(function (h) { return String(h.id || h.at || '') !== id; });
+    if (remaining.length === list.length) return { ok: false, error: 'notfound' };
+    p.setProperty(key, JSON.stringify(remaining));
+    return { ok: true };
+  } finally { lock.releaseLock(); }
 }
 
 // ================= Ceny =================

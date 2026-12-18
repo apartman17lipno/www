@@ -324,7 +324,12 @@ function render(withPrices){
   filtered.forEach(function(e){box.appendChild(card(e));});
   var handoffs=data.trevlixHandoffs||[],handoffBox=$('trevlixHandoffs');$('trevlixHandoffCount').textContent=String(handoffs.length);handoffBox.textContent='';
   if(!handoffs.length)handoffBox.textContent='Zatím nebylo zaznamenáno žádné předání.';
-  handoffs.forEach(function(h){var row=el('div','',cz(h.from)+' – '+cz(h.to)+' · '+({cs:'CZ',en:'EN',de:'DE'}[h.language]||'CZ')+' · '+new Date(h.at).toLocaleString('cs-CZ'));row.style.padding='4px 0';handoffBox.appendChild(row);});
+  handoffs.forEach(function(h){
+    var row=el('div','',cz(h.from)+' – '+cz(h.to)+' · '+({cs:'CZ',en:'EN',de:'DE'}[h.language]||'CZ')+' · '+new Date(h.at).toLocaleString('cs-CZ'));
+    row.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0';
+    var remove=el('button','b d','Odebrat');remove.type='button';remove.onclick=function(){if(window.confirm('Opravdu odebrat toto předání do Trevlixu?'))call('adminDeleteTrevlixHandoff',[h.id||h.at],'Předání odebráno.',true);};
+    row.appendChild(remove);handoffBox.appendChild(row);
+  });
   var n=data.events.filter(function(e){return e.type==='inquiry'||(e.lifecycle&&e.status==='Ke schválení');}).length;
   $('cnt').textContent=n?'('+n+')':'';
   if(data.settings){$('l-account-name').value=data.settings.accountName||'';$('l-bank-account').value=data.settings.bankAccount||'';$('l-access-code').value=data.settings.accessCode||'';}
