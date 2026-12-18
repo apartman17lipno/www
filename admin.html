@@ -110,12 +110,7 @@ input,select{font:inherit;color:inherit;background:var(--bg);border:1px solid va
   </div>
   <div class="panel">
     <h2>Obsazenost Trevlixu</h2>
-    <p class="muted small">Pro ověřování volných nocí v kalendáři zadejte API přihlašovací jméno a heslo Trevlixu. Přístup se uloží pouze v nastavení Apps Scriptu a neposílá se návštěvníkům webu. Aktuální stav: <strong id="trevlixConfigStatus">nenastaveno</strong>.</p>
-    <div class="row">
-      <label>API přihlašovací jméno<input id="trevlix-username" autocomplete="off"></label>
-      <label>API heslo / klíč<input id="trevlix-password" type="password" autocomplete="new-password"></label>
-    </div>
-    <div class="acts"><button class="b" id="saveTrevlixCredentials" type="button">Uložit přístup</button><button class="b o" id="testTrevlixConnection" type="button">Ověřit spojení</button><button class="b d" id="clearTrevlixCredentials" type="button">Odebrat přístup</button></div>
+    <p class="muted small">Dostupnost se načítá z veřejného kalendáře Trevlixu pro Studiový apartmán č. 17. Není potřeba nastavovat přihlašovací údaje ani API klíč.</p>
   </div>
 </section>
 
@@ -140,7 +135,7 @@ function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null
 function cz(i){var a=i.split('-');return (+a[2])+'. '+(+a[1])+'. '+a[0];}
 function nights(a,b){return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5);}
 function noun(n){return n+' '+(n===1?'noc':n<5?'noci':'nocí');}
-var ERR={busy:'Termín se překrývá s jinou událostí v kalendáři.',dates:'Zkontrolujte zadané období.',range:'Vyberte období nejvýše 6 let.',empty:'Ve vybraném období nejsou žádné ukončené pobyty s dokončeným check-inem.',invalid:'Zkontrolujte částky a zadané údaje.',amount:'Částka musí být kladná a nesmí přesáhnout zbývající cenu.',settings:'Nejdřív uložte bankovní účet a přístupový kód v záložce Platební údaje a přístupový kód.',legacy:'U starší poptávky nejdřív doplňte cenový rozpis.',state:'Tuto akci nelze provést v aktuálním stavu rezervace.',already:'Automatická výzva už byla odeslána.',managed:'Rezervaci nelze smazat; použijte storno, aby zůstala zachována historie.',notfound:'Událost už neexistuje, seznam se obnoví.',trevlixNotConfigured:'Nejdřív uložte přístupové údaje Trevlixu.',trevlixConnection:'Spojení s Trevlixem se nepodařilo ověřit.',trevlixCredentialsInvalid:'Zadejte platné přihlašovací jméno a heslo Trevlixu.',channel:'Tento termín není celý nastavený pro rezervaci přes Trevlix.'};
+var ERR={busy:'Termín se překrývá s jinou událostí v kalendáři.',dates:'Zkontrolujte zadané období.',range:'Vyberte období nejvýše 6 let.',empty:'Ve vybraném období nejsou žádné ukončené pobyty s dokončeným check-inem.',invalid:'Zkontrolujte částky a zadané údaje.',amount:'Částka musí být kladná a nesmí přesáhnout zbývající cenu.',settings:'Nejdřív uložte bankovní účet a přístupový kód v záložce Platební údaje a přístupový kód.',legacy:'U starší poptávky nejdřív doplňte cenový rozpis.',state:'Tuto akci nelze provést v aktuálním stavu rezervace.',already:'Automatická výzva už byla odeslána.',managed:'Rezervaci nelze smazat; použijte storno, aby zůstala zachována historie.',notfound:'Událost už neexistuje, seznam se obnoví.',channel:'Tento termín není celý nastavený pro rezervaci přes Trevlix.'};
 function toast(t,bad){var m=$('msg');m.textContent=t;m.className='toast '+(bad?'bad':'ok');m.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){m.hidden=true;},6000);}
 var PROD_EP='https://script.google.com/macros/s/AKfycbxqNQdGvT4scxO_k0uNsjusx61ivbBodvtGSQCqQwsHtzOn6fPTu6IHN-PEZ7Qisspr9A/exec';
 var TEST_EP='https://script.google.com/macros/s/AKfycbyZViBGlJQ0I8rDSNPGJMOhPOv0Go2KEEsoSoqvS6wH9HP4es48nBq288caje392S2fYA/exec';
@@ -333,7 +328,6 @@ function render(withPrices){
   var n=data.events.filter(function(e){return e.type==='inquiry'||(e.lifecycle&&e.status==='Ke schválení');}).length;
   $('cnt').textContent=n?'('+n+')':'';
   if(data.settings){$('l-account-name').value=data.settings.accountName||'';$('l-bank-account').value=data.settings.bankAccount||'';$('l-access-code').value=data.settings.accessCode||'';}
-  $('trevlixConfigStatus').textContent=data.settings&&data.settings.trevlixConfigured?'nastaveno':'nenastaveno';
   if(withPrices)renderPrices();
 }
 $('clearStateFilter').addEventListener('click',function(){selectedStatuses=[];render();});
@@ -359,9 +353,6 @@ function renderPrices(){
   $('p-def').value=p.defaultPrice;$('p-clean').value=p.cleaning;$('p-pp').value=p.perPersonNight;
 }
 $('saveLifecycleSettings').onclick=function(){call('adminSaveLifecycleSettings',[{accountName:$('l-account-name').value,bankAccount:$('l-bank-account').value,accessCode:$('l-access-code').value}],'Nastavení uloženo.',true);};
-$('saveTrevlixCredentials').onclick=function(){call('adminSaveTrevlixCredentials',[$('trevlix-username').value,$('trevlix-password').value],'Přístup Trevlixu uložen.',true);$('trevlix-password').value='';};
-$('testTrevlixConnection').onclick=function(){call('adminTestTrevlixConnection',[],'Spojení s Trevlixem funguje.',true);};
-$('clearTrevlixCredentials').onclick=function(){call('adminClearTrevlixCredentials',[],'Přístup Trevlixu odebrán.',true);$('trevlix-password').value='';$('trevlix-username').value='';};
 $('guestbook-generate').onclick=function(){
   var btn=$('guestbook-generate'),from=$('guestbook-from').value,to=$('guestbook-to').value;
   if(!from||!to||from>to){toast(ERR.dates,true);return;}
