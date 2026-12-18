@@ -152,13 +152,13 @@
   function sync(){
     fromEl.value=selFrom;toEl.value=selTo;
     var complete=!!(selFrom&&selTo),route=complete?stayChannel():'local';
-    bookingDetails.hidden=!(complete&&route==='local');
+    bookingDetails.hidden=!(complete&&(route==='local'||route==='mixed'));
     trevlixBooking.hidden=!(complete&&route==='trevlix');
     mixedBooking.hidden=!(complete&&(route==='mixed'||route==='unknown'));
     if(route==='trevlix'){
       document.getElementById('trevlix-note').textContent=T('Cena se zobrazí v Trevlixu před dokončením rezervace.');
       var link=document.getElementById('trevlix-link');link.href=trevlixUrl();link.textContent=T('Zobrazit dostupnost a cenu v Trevlixu');
-    }else if(route==='mixed')mixedBooking.textContent=T('Tento termín přechází mezi obdobími s různým způsobem rezervace. Napište nám prosím na apartman17lipno@gmail.com a ověříme možnosti.');
+    }else if(route==='mixed')mixedBooking.textContent=T('Vybraný termín zasahuje do období s různým způsobem rezervace. Odešlete poptávku formulářem; dostupnost a cenu ověříme a potvrdíme vám je e-mailem.');
     else if(route==='unknown')mixedBooking.textContent=T('Rezervační systém právě načítáme. Obnovte prosím stránku nebo nám napište na apartman17lipno@gmail.com.');
     updatePrice();
   }
@@ -168,7 +168,7 @@
     else if(!busy[ds]&&ds>=today){selFrom=ds;selTo='';limit=limitFor(ds);}
     else return;
     sync();render();
-    if(selFrom&&selTo&&window.innerWidth<=820)setTimeout(function(){var route=stayChannel(),target=route==='trevlix'?trevlixBooking:(route==='local'?bookingDetails:mixedBooking);if(target&&!target.hidden)target.scrollIntoView({behavior:'smooth',block:'start'});},0);
+    if(selFrom&&selTo&&window.innerWidth<=820)setTimeout(function(){var route=stayChannel(),target=route==='trevlix'?trevlixBooking:((route==='local'||route==='mixed')?bookingDetails:mixedBooking);if(target&&!target.hidden)target.scrollIntoView({behavior:'smooth',block:'start'});},0);
   }
   calEl.addEventListener('click',function(e){
     var t=e.target.closest?e.target.closest('button'):null; if(!t) return;
@@ -213,7 +213,7 @@
     fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'submit',data:data})}).then(function(r){return r.json();})
     .then(function(j){
       if(!j||!j.ok){throw new Error(j&&j.error||'x');}
-      box.textContent=T('Děkujeme, žádost o rezervaci jsme přijali. Nyní čeká na schválení. O jejím stavu vás budeme informovat e-mailem.');
+      box.textContent=j.inquiryOnly?(j.confirmationSent===false?T('Poptávku jsme přijali. Potvrzovací e-mail se nepodařilo odeslat, ozveme se vám.'):T('Děkujeme, poptávku jsme přijali. Termín a cenu ověříme a ozveme se vám e-mailem.')):T('Děkujeme, žádost o rezervaci jsme přijali. Nyní čeká na schválení. O jejím stavu vás budeme informovat e-mailem.');
       form.reset();document.getElementById('f-adults').value='2';document.getElementById('f-children').value='0';reset();adjustOccupancy('init');return loadBusy();
     }).catch(function(err){
       var c=err&&err.message;

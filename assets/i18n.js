@@ -99,6 +99,12 @@
   translations.de['Burger, hranolky a pivo na terase restaurace Lokálka']='Burger, Pommes und Bier auf der Terrasse des Restaurants Lokálka';
   translations.en['Dostupnost Trevlixu není právě ověřena. Konečný stav ověří rezervační systém.']='Trevlix availability has not been checked. The booking system will confirm the final availability.';
   translations.de['Dostupnost Trevlixu není právě ověřena. Konečný stav ověří rezervační systém.']='Die Verfügbarkeit bei Trevlix wurde noch nicht geprüft. Das Buchungssystem bestätigt die endgültige Verfügbarkeit.';
+  translations.en['Vybraný termín zasahuje do období s různým způsobem rezervace. Odešlete poptávku formulářem; dostupnost a cenu ověříme a potvrdíme vám je e-mailem.']='Your selected dates span different booking methods. Send your inquiry using the form; we will check availability and price and confirm them by email.';
+  translations.de['Vybraný termín zasahuje do období s různým způsobem rezervace. Odešlete poptávku formulářem; dostupnost a cenu ověříme a potvrdíme vám je e-mailem.']='Ihr gewählter Zeitraum umfasst unterschiedliche Buchungsarten. Senden Sie Ihre Anfrage über das Formular; wir prüfen Verfügbarkeit und Preis und bestätigen beides per E-Mail.';
+  translations.en['Děkujeme, poptávku jsme přijali. Termín a cenu ověříme a ozveme se vám e-mailem.']='Thank you, we have received your inquiry. We will check the dates and price and get back to you by email.';
+  translations.de['Děkujeme, poptávku jsme přijali. Termín a cenu ověříme a ozveme se vám e-mailem.']='Vielen Dank, wir haben Ihre Anfrage erhalten. Wir prüfen Zeitraum und Preis und melden uns per E-Mail bei Ihnen.';
+  translations.en['Poptávku jsme přijali. Potvrzovací e-mail se nepodařilo odeslat, ozveme se vám.']='We have received your inquiry, but could not send the confirmation email. We will contact you.';
+  translations.de['Poptávku jsme přijali. Potvrzovací e-mail se nepodařilo odeslat, ozveme se vám.']='Wir haben Ihre Anfrage erhalten, konnten aber keine Bestätigungs-E-Mail senden. Wir melden uns bei Ihnen.';
   var allowed={cs:true,en:true,de:true},params=new URLSearchParams(location.search),requested=params.get('lang'),saved='';
   try{saved=localStorage.getItem('cp-language')||'';}catch(e){}
   var lang=allowed[requested]?requested:(allowed[saved]?saved:'cs');

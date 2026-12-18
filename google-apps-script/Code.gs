@@ -313,7 +313,22 @@ function handleSubmit(d) {
     var extras = [];
     if (d.cot === true) extras.push('dětská postýlka');
     if (d.chair === true) extras.push('dětská židlička');
-    var extrasText = extras.length ? extras.join(', ') : 'nic', stay = calcStay(from, to, adults);
+    var extrasText = extras.length ? extras.join(', ') : 'nic';
+    if (stayBookingChannel_(d.from, d.to, getPrices().rules) === 'mixed') {
+      sendEmail_({ to: NOTIFY.join(','), replyTo: email, subject: 'Nová poptávka ke kontrole – Apartmán 17',
+        body: 'Nová poptávka zasahuje do období s různým způsobem rezervace. Nejde o potvrzenou rezervaci; tato poptávka nebyla zapsána do kalendáře a nebyla vypočtena cena.\n\nPříjezd: ' + czDate(d.from) + '\nOdjezd: ' + czDate(d.to) +
+          '\nHosté: ' + guests + '\nPro děti: ' + extrasText + '\nE-mail hosta: ' + email + '\n\nZpráva:\n' + message +
+          '\n\nDalší správa v administraci: ' + getAdminPage_() });
+      var requestMail = requestReceivedEmail_(language, d.from, d.to), confirmationSent = true;
+      try {
+        sendEmail_({ to: email, replyTo: OWNER, name: 'Apartmán 17', subject: requestMail.subject, body: requestMail.body });
+      } catch (mixedAckErr) {
+        confirmationSent = false;
+        console.error('Mixed inquiry confirmation email failed: ' + String(mixedAckErr).slice(0, 200));
+      }
+      return { ok: true, inquiryOnly: true, confirmationSent: confirmationSent };
+    }
+    var stay = calcStay(from, to, adults);
     var pricing = { accommodation: stay.accommodation, accommodationAmount: stay.accommodation,
       cleaning: stay.cleaning, localFee: stay.localFee, total: stay.total,
       deposit: Math.round(stay.accommodation * 0.5), nights: stay.nights };
@@ -422,6 +437,18 @@ function bookingChannelForDate_(date, rules) {
       channel = r.channel === 'trevlix' ? 'trevlix' : 'local';
   });
   return channel;
+}
+
+function stayBookingChannel_(from, to, rules) {
+  var channel = null;
+  for (var day = from; day < to; ) {
+    var current = bookingChannelForDate_(day, rules);
+    if (channel && current !== channel) return 'mixed';
+    channel = current;
+    var parts = day.split('-');
+    day = Utilities.formatDate(new Date(Date.UTC(+parts[0], +parts[1] - 1, +parts[2] + 1)), 'UTC', 'yyyy-MM-dd');
+  }
+  return channel || 'local';
 }
 
 function trevlixPublicMonth_(year, month) {
