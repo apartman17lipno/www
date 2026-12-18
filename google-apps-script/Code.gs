@@ -25,13 +25,13 @@ var MAX_NIGHTS = 60;                     // nejdelší povolený pobyt
 var DEFAULT_PRICES = {   // výchozí ceník; po prvním uložení v administraci platí uložený
   cleaning: 1000, perPersonNight: 40, defaultPrice: 1400,
   rules: [   // pozdější pravidlo přebíjí dřívější; datum MM-DD, od > do = přes konec roku
-    { label: 'Leden', from: '01-01', to: '01-31', price: 1400 },
-    { label: 'Únor', from: '02-01', to: '02-29', price: 2000 },
-    { label: 'Březen – květen', from: '03-01', to: '05-31', price: 1400 },
-    { label: 'Červen', from: '06-01', to: '06-30', price: 2000 },
-    { label: 'Červenec – srpen', from: '07-01', to: '08-31', price: 2500 },
-    { label: 'Září – prosinec', from: '09-01', to: '12-31', price: 1400 },
-    { label: '21. 12. – 2. 1.', from: '12-21', to: '01-02', price: 2000 }
+    { label: 'Leden', from: '01-01', to: '01-31', price: 1400, channel: 'local' },
+    { label: 'Únor', from: '02-01', to: '02-29', price: 2000, channel: 'local' },
+    { label: 'Březen – květen', from: '03-01', to: '05-31', price: 1400, channel: 'local' },
+    { label: 'Červen', from: '06-01', to: '06-30', price: 2000, channel: 'local' },
+    { label: 'Červenec – srpen', from: '07-01', to: '08-31', price: 2500, channel: 'local' },
+    { label: 'Září – prosinec', from: '09-01', to: '12-31', price: 1400, channel: 'local' },
+    { label: '21. 12. – 2. 1.', from: '12-21', to: '01-02', price: 2000, channel: 'local' }
   ]
 };
 
@@ -46,7 +46,7 @@ function doGet(e) {
     switch (p.action) {
       case 'submit': result = handleSubmit(JSON.parse(p.data || '{}')); break;
       case 'prices': result = { ok: true, prices: getPrices() }; break;
-      case 'busy':   result = { ok: true, busy: Object.keys(busyNights()).sort() }; break;
+      case 'busy':   result = publicBusy_(p.from, p.to); break;
       case 'config': result = { ok: true, clientId: GOOGLE_CLIENT_ID }; break;   // Client ID není tajný
       case 'nonce':  result = newNonce_(); break;
       default:       result = { ok: false, error: 'action' };
@@ -62,6 +62,7 @@ function doPost(e) {
     var d = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     switch (d.action) {
       case 'submit': result = handleSubmit(d.data || d); break;
+      case 'trevlixHandoff': result = recordTrevlixHandoff_(d.data || d); break;
       case 'login':  result = login_(d.credential); break;
       case 'logout': result = logout_(d.s); break;
       case 'checkininfo': result = checkinInfo_(d.id, d.token); break;
@@ -205,6 +206,7 @@ function adminCall_(d) {
     adminAdd: adminAdd_, adminSavePrices: adminSavePrices_,
     adminRecordPayment: adminRecordPayment_, adminResendEmail: adminResendEmail_,
     adminReschedule: adminReschedule_, adminSaveLifecycleSettings: adminSaveLifecycleSettings_,
+    adminDeleteTrevlixHandoff: adminDeleteTrevlixHandoff_,
     adminMigrateLegacy: adminMigrateLegacy_, adminGuestbookPdf: adminGuestbookPdf_
   };
   if (!Object.prototype.hasOwnProperty.call(funcs, name)) return { ok: false, error: 'fn' };
@@ -383,6 +385,111 @@ function anyBusy(from, to) {
   });
 }
 
+// Trevlix's public availability page is read server-side; no account or API key is required.
+function publicBusy_(from, to) {
+  var local = busyNights(), busy = Object.keys(local), result = { ok: true, busy: busy };
+  if (!validDateKey_(from) || !validDateKey_(to) || to <= from) return { ok: false, error: 'dates', busy: busy };
+  var days = nightsBetween_(from, to);
+  if (days > 93) return { ok: false, error: 'range', busy: busy };
+  var prices = getPrices(), hasTrevlix = false;
+  for (var day = from; day < to; ) {
+    if (bookingChannelForDate_(day, prices.rules) === 'trevlix') { hasTrevlix = true; break; }
+    var parts = day.split('-');
+    day = Utilities.formatDate(new Date(Date.UTC(+parts[0], +parts[1] - 1, +parts[2] + 1)), 'UTC', 'yyyy-MM-dd');
+  }
+  if (!hasTrevlix) return result;
+  try {
+    var monthStart = new Date(Date.UTC(+from.slice(0, 4), +from.slice(5, 7) - 1, 1));
+    while (Utilities.formatDate(monthStart, 'UTC', 'yyyy-MM-dd') < to) {
+      var availability = trevlixPublicMonth_(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1);
+      Object.keys(availability).forEach(function (date) {
+        if (bookingChannelForDate_(date, prices.rules) === 'trevlix' && availability[date] < 1 && busy.indexOf(date) < 0) busy.push(date);
+      });
+      monthStart.setUTCMonth(monthStart.getUTCMonth() + 1);
+    }
+    result.busy = busy.sort();
+  } catch (err) {
+    console.error('Trevlix public availability request failed: ' + err.message);
+    result.trevlixUnavailable = true;
+  }
+  return result;
+}
+
+function bookingChannelForDate_(date, rules) {
+  var md = date.slice(5), channel = 'local';
+  (rules || []).forEach(function (r) {
+    if (r.from <= r.to ? md >= r.from && md <= r.to : md >= r.from || md <= r.to)
+      channel = r.channel === 'trevlix' ? 'trevlix' : 'local';
+  });
+  return channel;
+}
+
+function trevlixPublicMonth_(year, month) {
+  var cache = CacheService.getScriptCache(), key = 'trevlix_public_' + year + '_' + month, raw = cache.get(key);
+  if (raw) return JSON.parse(raw);
+  var anchor = Utilities.formatDate(new Date(Date.UTC(year, month - 1, 1)), 'UTC', 'yyyy-MM-dd');
+  var url = 'https://book.trevlix.com/book/availability/?cid=6203716&lang=cs&mode=window&date_from_availability=' + encodeURIComponent(anchor);
+  var response = UrlFetchApp.fetch(url, { method: 'get', headers: { Accept: 'text/html' }, muteHttpExceptions: true });
+  if (response.getResponseCode() !== 200) throw new Error('Trevlix availability page HTTP ' + response.getResponseCode());
+  var html = response.getContentText(), label = 'Studiový apartmán č. 17', start = html.indexOf(label);
+  if (start < 0) throw new Error('Trevlix apartment row not found');
+  var nextLabel = html.indexOf('<td class="label"', start + label.length), row = html.substring(start, nextLabel < 0 ? html.length : nextLabel), map = {};
+  var re = /title="[^\"]*?(\d{1,2})\.(\d{1,2})\.(\d{4})\s+-\s+(\d+)\s+z\s+(\d+)\s+pokojů\s+volných"/g, match;
+  while ((match = re.exec(row))) {
+    var date = match[3] + '-' + ('0' + match[2]).slice(-2) + '-' + ('0' + match[1]).slice(-2);
+    map[date] = Number(match[4]);
+  }
+  if (!Object.keys(map).length) throw new Error('Trevlix availability row has no daily values');
+  cache.put(key, JSON.stringify(map), 300);
+  return map;
+}
+
+function validDateKey_(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s || ''))) return false;
+  var a = s.split('-'), d = new Date(Date.UTC(+a[0], +a[1] - 1, +a[2]));
+  return d.getUTCFullYear() === +a[0] && d.getUTCMonth() === +a[1] - 1 && d.getUTCDate() === +a[2];
+}
+
+function recordTrevlixHandoff_(d) {
+  var from = String(d.from || ''), to = String(d.to || ''), language = String(d.language || 'cs');
+  if (!validDateKey_(from) || !validDateKey_(to) || to <= from || nightsBetween_(from, to) > MAX_NIGHTS || ['cs','en','de'].indexOf(language) < 0)
+    return { ok: false, error: 'dates' };
+  if (from < Utilities.formatDate(new Date(), getCal().getTimeZone(), 'yyyy-MM-dd')) return { ok: false, error: 'dates' };
+  var prices = getPrices();
+  for (var day = from; day < to; ) {
+    if (bookingChannelForDate_(day, prices.rules) !== 'trevlix')
+      return { ok: false, error: 'channel' };
+    var parts = day.split('-'), next = new Date(Date.UTC(+parts[0], +parts[1] - 1, +parts[2] + 1));
+    day = Utilities.formatDate(next, 'UTC', 'yyyy-MM-dd');
+  }
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var p = PropertiesService.getScriptProperties(), key = 'trevlix_handoffs', list = JSON.parse(p.getProperty(key) || '[]');
+    list.push({ id: Utilities.getUuid(), from: from, to: to, language: language, at: new Date().toISOString() });
+    if (list.length > 50) list = list.slice(list.length - 50);
+    p.setProperty(key, JSON.stringify(list));
+  } finally { lock.releaseLock(); }
+  return { ok: true };
+}
+
+function getTrevlixHandoffs_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('trevlix_handoffs') || '[]').reverse(); }
+  catch (e) { return []; }
+}
+
+function adminDeleteTrevlixHandoff_(id) {
+  id = String(id || '');
+  if (!id) return { ok: false, error: 'notfound' };
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var p = PropertiesService.getScriptProperties(), key = 'trevlix_handoffs', list = JSON.parse(p.getProperty(key) || '[]');
+    var remaining = list.filter(function (h) { return String(h.id || h.at || '') !== id; });
+    if (remaining.length === list.length) return { ok: false, error: 'notfound' };
+    p.setProperty(key, JSON.stringify(remaining));
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+
 // ================= Ceny =================
 function getPrices() {
   var raw = PropertiesService.getScriptProperties().getProperty('prices');
@@ -424,7 +531,8 @@ function validatePrices(p) {
   for (var i = 0; i < p.rules.length; i++) {
     var r = p.rules[i], price = num(r.price);
     if (price === null || !md.test(String(r.from)) || !md.test(String(r.to))) return null;
-    o.rules.push({ label: String(r.label || '').slice(0, 80), from: r.from, to: r.to, price: price });
+    o.rules.push({ label: String(r.label || '').slice(0, 80), from: r.from, to: r.to, price: price,
+      channel: r.channel === 'trevlix' ? 'trevlix' : 'local' });
   }
   return o;
 }
@@ -590,7 +698,8 @@ function adminList_() {
     return af ? (a.from < b.from ? -1 : a.from > b.from ? 1 : 0) : (a.from > b.from ? -1 : a.from < b.from ? 1 : 0);
   });
   var settings = lifecycleSettings_();
-  return { ok: true, events: list, prices: getPrices(), settings: settings };
+  return { ok: true, events: list, prices: getPrices(), settings: settings,
+    trevlixHandoffs: getTrevlixHandoffs_() };
   } finally { lock.releaseLock(); }
 }
 

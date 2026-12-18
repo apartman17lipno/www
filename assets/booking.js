@@ -20,7 +20,9 @@
   var fromEl=document.getElementById('f-from'), toEl=document.getElementById('f-to');
   var calEl=document.getElementById('cal');
   var bookingDetails=document.getElementById('booking-details');
-  var busy={}, status='', selFrom='', selTo='', limit='9999-12-31';
+  var trevlixBooking=document.getElementById('trevlix-booking');
+  var mixedBooking=document.getElementById('mixed-booking');
+  var busy={}, status='', selFrom='', selTo='', limit='9999-12-31',busyRequest=0;
   function p2(n){return n<10?'0'+n:''+n;}
   function iso(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());}
   function parse(s){var a=s.split('-');return new Date(+a[0],+a[1]-1,+a[2]);}
@@ -78,6 +80,18 @@
   function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   function hit(r,md){return r.from<=r.to?(md>=r.from&&md<=r.to):(md>=r.from||md<=r.to);}
   function nightPrice(ds){var md=ds.slice(5),p=PRICES.defaultPrice;PRICES.rules.forEach(function(r){if(hit(r,md))p=r.price;});return p;}
+  function channelForNight(ds){var md=ds.slice(5),channel='local';PRICES.rules.forEach(function(r){if(hit(r,md))channel=r.channel==='trevlix'?'trevlix':'local';});return channel;}
+  function stayChannel(){
+    if(!PRICES)return 'unknown';
+    var channel=null;
+    for(var d=selFrom;d<selTo;d=addDays(d,1)){var current=channelForNight(d);if(channel&&current!==channel)return 'mixed';channel=current;}
+    return channel||'local';
+  }
+  function trevlixUrl(){
+    var params={cid:'6203716',lang:I18N.lang,mode:'window',date_from:selFrom,date_to:selTo,
+      'book_id_room_types[3337]':'','book_id_room_types[3334]':'','book_id_room_types[4473]':'','book_id_room_types[9172]':'1',email_1:'',step:'2'};
+    return 'https://book.trevlix.com/book/app/?'+Object.keys(params).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(params[k]);}).join('&');
+  }
   function coversYear(){var d=new Date(2024,0,1),i,md,ok;for(i=0;i<366;i++){md=p2(d.getMonth()+1)+'-'+p2(d.getDate());ok=PRICES.rules.some(function(r){return hit(r,md);});if(!ok)return false;d.setDate(d.getDate()+1);}return true;}
   function tariffLabel(rule){var label=T(rule.label);if(I18N.lang==='cs'||label!==rule.label)return label;function part(md){var a=md.split('-');return new Date(2024,+a[0]-1,+a[1]).toLocaleDateString(locale,{day:'numeric',month:'short'});}return part(rule.from)+' – '+part(rule.to);}
   function renderTariff(){
@@ -86,10 +100,12 @@
       document.getElementById('tariffnote').textContent=priceFailed?T('Ceník se nepodařilo načíst. Aktuální ceny vám rádi sdělíme e-mailem na apartman17lipno@gmail.com.'):T('Načítám ceník…');
       return;
     }
-    var h='';PRICES.rules.forEach(function(r){h+='<div><dt>'+esc(tariffLabel(r))+'</dt><dd>'+kc(r.price)+'</dd></div>';});
+    var h='',hasTrevlix=false;PRICES.rules.forEach(function(r){if(r.channel==='trevlix')hasTrevlix=true;h+='<div><dt>'+esc(tariffLabel(r))+'</dt><dd>'+(r.channel==='trevlix'?T('Cena se zobrazí v Trevlixu'):kc(r.price))+'</dd></div>';});
     if(!coversYear())h+='<div><dt>'+T('Ostatní období')+'</dt><dd>'+kc(PRICES.defaultPrice)+'</dd></div>';
     document.getElementById('tariff').innerHTML=h;
-    document.getElementById('tariffnote').innerHTML=T('K ceně se připočítává jednorázový úklid <strong>{cleaning}</strong> a místní poplatek <strong>{fee} za dospělou osobu a noc</strong>. Děti jsou od místního poplatku osvobozeny.',{cleaning:kc(PRICES.cleaning),fee:kc(PRICES.perPersonNight)});
+    var note=T('U přímých poptávek se k ceně připočítává jednorázový úklid <strong>{cleaning}</strong> a místní poplatek <strong>{fee} za dospělou osobu a noc</strong>. Děti jsou od místního poplatku osvobozeny.',{cleaning:kc(PRICES.cleaning),fee:kc(PRICES.perPersonNight)});
+    if(hasTrevlix)note+=' '+T('Cena a místní poplatky pro období rezervovaná přes Trevlix se zobrazí v rezervačním systému.');
+    document.getElementById('tariffnote').innerHTML=note;
   }
   function adjustOccupancy(changed){
     var adultsEl=document.getElementById('f-adults'), childrenEl=document.getElementById('f-children');
@@ -112,7 +128,12 @@
   }
   function updatePrice(){
     var box=document.getElementById('pricebox'); lastPrice='';
-    if(!PRICES||!selFrom||!selTo){box.innerHTML='';return;}
+    if(!selFrom||!selTo){box.innerHTML='';return;}
+    var route=stayChannel();
+    if(route==='trevlix'){box.textContent=T('Cena se zobrazí v Trevlixu před dokončením rezervace.');return;}
+    if(route==='mixed'){box.textContent='';return;}
+    if(route==='unknown'){box.innerHTML='';return;}
+    if(!PRICES){box.innerHTML='';return;}
     var groups={},order=[],n=0,sum=0,d;
     for(d=selFrom;d<selTo;d=addDays(d,1)){var pr=nightPrice(d);if(!groups[pr]){groups[pr]=0;order.push(pr);}groups[pr]++;n++;sum+=pr;}
     var adults=parseInt(document.getElementById('f-adults').value,10)||1;
@@ -128,26 +149,48 @@
     h+='<div class="r tot"><span>'+T('Cena za pobyt')+'</span><b>'+kc(total)+'</b></div><small>'+T('Orientační nabídka. Děti jsou od místního poplatku osvobozeny; konečnou cenu potvrdíme e-mailem. Po schválení rezervace se hradí záloha 50 % z ceny ubytování bez úklidu a místního poplatku. Doplatek je splatný 14 dní před příjezdem; při rezervaci 14 dní a méně před příjezdem se hradí celá částka.')+' <a href="rezervacni-a-storno-podminky.html">'+T('Podrobné podmínky rezervace a storna')+'</a>.</small>';
     box.innerHTML=h; lastPrice=kc(total);
   }
-  function sync(){fromEl.value=selFrom;toEl.value=selTo;bookingDetails.hidden=!(selFrom&&selTo);updatePrice();}
+  function sync(){
+    fromEl.value=selFrom;toEl.value=selTo;
+    var complete=!!(selFrom&&selTo),route=complete?stayChannel():'local';
+    bookingDetails.hidden=!(complete&&route==='local');
+    trevlixBooking.hidden=!(complete&&route==='trevlix');
+    mixedBooking.hidden=!(complete&&(route==='mixed'||route==='unknown'));
+    if(route==='trevlix'){
+      document.getElementById('trevlix-note').textContent=T('Cena se zobrazí v Trevlixu před dokončením rezervace.');
+      var link=document.getElementById('trevlix-link');link.href=trevlixUrl();link.textContent=T('Zobrazit dostupnost a cenu v Trevlixu');
+    }else if(route==='mixed')mixedBooking.textContent=T('Tento termín přechází mezi obdobími s různým způsobem rezervace. Napište nám prosím na apartman17lipno@gmail.com a ověříme možnosti.');
+    else if(route==='unknown')mixedBooking.textContent=T('Rezervační systém právě načítáme. Obnovte prosím stránku nebo nám napište na apartman17lipno@gmail.com.');
+    updatePrice();
+  }
   function reset(){selFrom='';selTo='';limit='9999-12-31';sync();}
   function pick(ds){
     if(selFrom&&!selTo&&ds>selFrom&&ds<=limit){selTo=ds;}
     else if(!busy[ds]&&ds>=today){selFrom=ds;selTo='';limit=limitFor(ds);}
     else return;
     sync();render();
-    if(selFrom&&selTo&&window.innerWidth<=820)setTimeout(function(){bookingDetails.scrollIntoView({behavior:'smooth',block:'start'});},0);
+    if(selFrom&&selTo&&window.innerWidth<=820)setTimeout(function(){var route=stayChannel(),target=route==='trevlix'?trevlixBooking:(route==='local'?bookingDetails:mixedBooking);if(target&&!target.hidden)target.scrollIntoView({behavior:'smooth',block:'start'});},0);
   }
   calEl.addEventListener('click',function(e){
     var t=e.target.closest?e.target.closest('button'):null; if(!t) return;
-    if(t.getAttribute('data-nav')){view=new Date(view.getFullYear(),view.getMonth()+ +t.getAttribute('data-nav'),1);render();return;}
+    if(t.getAttribute('data-nav')){view=new Date(view.getFullYear(),view.getMonth()+ +t.getAttribute('data-nav'),1);render();loadBusy();return;}
     if(t.getAttribute('data-d')) pick(t.getAttribute('data-d'));
   });
+  document.getElementById('trevlix-link').addEventListener('click',function(){
+    if(!selFrom||!selTo||stayChannel()!=='trevlix')return;
+    fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'trevlixHandoff',data:{from:selFrom,to:selTo,language:I18N.lang}}),keepalive:true}).catch(function(){});
+  });
+  function visibleRange(){
+    var start=new Date(view.getFullYear(),view.getMonth(),1),end=new Date(view.getFullYear(),view.getMonth()+2,1);
+    return {from:iso(start),to:iso(end)};
+  }
   function loadBusy(){
-    status='Načítám obsazené termíny…';render();
-    return jsonp({action:'busy'}).then(function(j){
-      busy={};(j.busy||[]).forEach(function(d){busy[d]=1;});status='';
+    var request=++busyRequest;status='Načítám obsazené termíny…';render();
+    var range=visibleRange();
+    return jsonp({action:'busy',from:range.from,to:range.to}).then(function(j){
+      if(request!==busyRequest)return;
+      busy={};(j.busy||[]).forEach(function(d){busy[d]=1;});status=j.trevlixUnavailable?T('Dostupnost Trevlixu není právě ověřena. Konečný stav ověří rezervační systém.') : '';
       if(selFrom&&selTo){for(var d=selFrom;d<selTo;d=addDays(d,1)){if(busy[d]){reset();break;}}}
-    }).catch(function(){status='Dostupnost se nepodařilo načíst, termín ověříme po odeslání.';}).then(render);
+    }).catch(function(){if(request===busyRequest)status='Dostupnost se nepodařilo načíst, termín ověříme po odeslání.';}).then(render);
   }
   var form=document.getElementById('inq');
   form.addEventListener('submit',function(e){
@@ -185,7 +228,7 @@
   renderTariff();
   jsonp({action:'prices'}).then(function(j){
     if(j&&j.ok&&j.prices&&Array.isArray(j.prices.rules)){PRICES=j.prices;}
-  }).catch(function(){}).then(function(){if(!PRICES)priceFailed=true;renderTariff();updatePrice();});
+  }).catch(function(){}).then(function(){if(!PRICES)priceFailed=true;renderTariff();sync();});
   render();loadBusy();
 })();
 
