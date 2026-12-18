@@ -390,12 +390,19 @@ function publicBusy_(from, to) {
   if (!validDateKey_(from) || !validDateKey_(to) || to <= from) return { ok: false, error: 'dates', busy: busy };
   var days = nightsBetween_(from, to);
   if (days > 93) return { ok: false, error: 'range', busy: busy };
+  var prices = getPrices(), hasTrevlix = false;
+  for (var day = from; day < to; ) {
+    if (bookingChannelForDate_(day, prices.rules) === 'trevlix') { hasTrevlix = true; break; }
+    var parts = day.split('-');
+    day = Utilities.formatDate(new Date(Date.UTC(+parts[0], +parts[1] - 1, +parts[2] + 1)), 'UTC', 'yyyy-MM-dd');
+  }
+  if (!hasTrevlix) return result;
   try {
     var monthStart = new Date(Date.UTC(+from.slice(0, 4), +from.slice(5, 7) - 1, 1));
     while (Utilities.formatDate(monthStart, 'UTC', 'yyyy-MM-dd') < to) {
       var availability = trevlixPublicMonth_(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1);
       Object.keys(availability).forEach(function (date) {
-        if (availability[date] < 1 && busy.indexOf(date) < 0) busy.push(date);
+        if (bookingChannelForDate_(date, prices.rules) === 'trevlix' && availability[date] < 1 && busy.indexOf(date) < 0) busy.push(date);
       });
       monthStart.setUTCMonth(monthStart.getUTCMonth() + 1);
     }
@@ -405,6 +412,15 @@ function publicBusy_(from, to) {
     result.trevlixUnavailable = true;
   }
   return result;
+}
+
+function bookingChannelForDate_(date, rules) {
+  var md = date.slice(5), channel = 'local';
+  (rules || []).forEach(function (r) {
+    if (r.from <= r.to ? md >= r.from && md <= r.to : md >= r.from || md <= r.to)
+      channel = r.channel === 'trevlix' ? 'trevlix' : 'local';
+  });
+  return channel;
 }
 
 function trevlixPublicMonth_(year, month) {
@@ -440,9 +456,7 @@ function recordTrevlixHandoff_(d) {
   if (from < Utilities.formatDate(new Date(), getCal().getTimeZone(), 'yyyy-MM-dd')) return { ok: false, error: 'dates' };
   var prices = getPrices();
   for (var day = from; day < to; ) {
-    var channel = 'local', md = day.slice(5);
-    prices.rules.forEach(function (r) { if (r.from <= r.to ? md >= r.from && md <= r.to : md >= r.from || md <= r.to) channel = r.channel === 'trevlix' ? 'trevlix' : 'local'; });
-    if (channel !== 'trevlix')
+    if (bookingChannelForDate_(day, prices.rules) !== 'trevlix')
       return { ok: false, error: 'channel' };
     var parts = day.split('-'), next = new Date(Date.UTC(+parts[0], +parts[1] - 1, +parts[2] + 1));
     day = Utilities.formatDate(next, 'UTC', 'yyyy-MM-dd');
