@@ -153,6 +153,10 @@
     fromEl.value=selFrom;toEl.value=selTo;
     var complete=!!(selFrom&&selTo),route=complete?stayChannel():'local';
     bookingDetails.hidden=!(complete&&(route==='local'||route==='mixed'));
+    var providerNote=document.getElementById('direct-provider');
+    if(providerNote)providerNote.hidden=route!=='local'||selFrom<'2027-01-03';
+    var ack=document.getElementById('terms-ack'),terms=document.getElementById('f-terms');
+    if(ack&&terms){ack.hidden=route!=='local'||!complete||selFrom<'2027-01-03';terms.required=!ack.hidden;terms.disabled=ack.hidden;if(ack.hidden)terms.checked=false;}
     trevlixBooking.hidden=!(complete&&route==='trevlix');
     mixedBooking.hidden=!(complete&&(route==='mixed'||route==='unknown'));
     if(route==='trevlix'){
@@ -208,7 +212,7 @@
     var children=parseInt(document.getElementById('f-children').value,10)||0;
     var webEl=document.getElementById('f-web');
     var data={email:document.getElementById('f-mail').value,from:selFrom,to:selTo,
-      adults:adults,children:children,guests:adults+children,message:document.getElementById('f-msg').value,cot:document.getElementById('f-cot').checked,chair:document.getElementById('f-chair').checked,price:lastPrice,language:I18N.lang,web:webEl?webEl.value:''};
+      adults:adults,children:children,guests:adults+children,message:document.getElementById('f-msg').value,cot:document.getElementById('f-cot').checked,chair:document.getElementById('f-chair').checked,termsAcknowledged:document.getElementById('f-terms').checked,price:lastPrice,language:I18N.lang,web:webEl?webEl.value:''};
     btn.disabled=true;btn.textContent=T('Odesílám…');box.textContent='';
     fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'submit',data:data})}).then(function(r){return r.json();})
     .then(function(j){

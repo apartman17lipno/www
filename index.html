@@ -134,12 +134,15 @@
         <div style="position:absolute;left:-9999px;opacity:0" aria-hidden="true"><label>Nevyplňujte<input type="text" id="f-web" name="web" tabindex="-1" autocomplete="off"></label></div>
         <div class="full"><div id="cal" class="cal" aria-label="Výběr termínu pobytu"></div><div id="pricebox" class="pricebox" aria-live="polite"></div><input type="hidden" id="f-from"><input type="hidden" id="f-to"></div>
         <div class="full" id="trevlix-booking" hidden>
+          <p class="note" data-legal="external">V obdobích rezervovaných přes Trevlix poskytuje ubytování SMART DESK s.r.o., IČO 30269156, Kaštanová 666, 289 24 Milovice. Cenu a podmínky zobrazí Trevlix před dokončením rezervace.</p>
           <p class="note" id="trevlix-note"></p>
           <a class="btn" id="trevlix-link" href="#" target="_blank" rel="noopener"></a>
         </div>
         <div class="full note" id="mixed-booking" hidden></div>
         <div class="booking-details full" id="booking-details" hidden>
           <h4 class="full">Údaje k poptávce</h4>
+          <p class="full note" id="direct-provider" data-legal="provider">Přímé pobyty od 3. 1. 2027 zajišťuje Monika Filipová, OSVČ, Zdislavická 725/12, 142 00 Praha 12.</p>
+          <p class="full note"><a href="ochrana-osobnich-udaju.html" data-legal="privacy">Ochrana osobních údajů</a></p>
           <label>Počet dospělých
             <select id="f-adults">
               <option value="1">1 dospělá osoba</option><option value="2" selected>2 dospělé osoby</option><option value="3">3 dospělé osoby</option><option value="4">4 dospělé osoby</option>
@@ -154,6 +157,7 @@
           <fieldset class="full opts"><legend>Pro děti</legend><label class="chk"><input type="checkbox" id="f-cot"> Dětská postýlka</label><label class="chk"><input type="checkbox" id="f-chair"> Dětská židlička</label></fieldset>
           <label class="full">Zpráva<textarea id="f-msg"></textarea></label>
           <label class="full">Váš e-mail<input type="email" id="f-mail" required autocomplete="email"></label>
+          <label class="full chk" id="terms-ack" hidden><input type="checkbox" id="f-terms"> <span data-legal="ack">Seznámil/a jsem se s rezervačními a storno podmínkami pro přímé pobyty.</span></label>
           <div class="full"><button class="btn" type="submit">Odeslat poptávku</button></div>
         </div>
       </form>
@@ -166,11 +170,12 @@
   <div class="wrap">
     <div><strong style="font-family:var(--serif);font-size:1.15rem;color:var(--ink)">Costa Plana</strong><br>Moderní apartmán pár kroků od Lipna.<br>Černá v Pošumaví, jižní Čechy.</div>
     <div>Kontakt<br><a href="tel:+420735353614">+420 735 353 614</a><br><a href="mailto:apartman17lipno@gmail.com">apartman17lipno@gmail.com</a><br><a href="#rezervace">Poptat termín</a></div>
-    <div><a href="rezervacni-a-storno-podminky.html">Rezervační a storno podmínky</a></div>
+    <div><a href="rezervacni-a-storno-podminky.html">Rezervační a storno podmínky</a><br><a href="ochrana-osobnich-udaju.html" data-legal="privacy">Ochrana osobních údajů</a></div>
   </div>
 </footer>
 
 <script src="assets/i18n.js" defer></script>
+<script src="assets/legal.js" defer></script>
 <script src="assets/booking.js" defer></script>
 <dialog id="photo-lightbox" aria-label="Zvětšená fotografie"><button class="lightbox-close" type="button">Zavřít ×</button><figure><img alt=""><figcaption></figcaption></figure></dialog>
 <script src="assets/gallery.js" defer></script>

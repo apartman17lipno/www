@@ -341,9 +341,12 @@ function handleSubmit(d) {
     var meta = { version: 1, reservationNumber: nextReservationNumber_(), status: 'Ke schválení', email: email, language: language, adults: adults, children: children,
       guests: guests, extras: extrasText, pricing: pricing, payments: [], notifications: {},
       createdAt: new Date().toISOString(), approvedAt: null, history: [], checkin: { completedAt: null, guestData: null } };
+    if (d.termsAcknowledged === true && d.from >= '2027-01-03')
+      meta.termsAcknowledgement = { version: 'direct-2027-01', at: new Date().toISOString() };
     addHistory_(meta, 'Vytvoření rezervace', 'host', { status: meta.status });
     saveReservationMeta_(ev, meta);
     var requestMail = requestReceivedEmail_(language, d.from, d.to);
+    if (d.from >= '2027-01-03') requestMail.body = withDirectLegalInfo_(requestMail.body, language);
     try {
       var receivedAt = new Date().toISOString();
       sendEmail_({ to: email, replyTo: OWNER, name: 'Apartmán 17', subject: requestMail.subject, body: requestMail.body });
@@ -622,6 +625,20 @@ function localizedPeople_(adults, children, language) {
   if (language === 'en') return a + (a === 1 ? ' adult' : ' adults') + ', ' + c + (c === 1 ? ' child' : ' children');
   if (language === 'de') return a + (a === 1 ? ' erwachsene Person' : ' Erwachsene') + ', ' + c + (c === 1 ? ' Kind' : ' Kinder');
   return peopleText_(a, c);
+}
+
+function directLegalInfo_(language) {
+  var base = 'https://apartman17lipno.cz/', query = '?lang=' + (language === 'en' || language === 'de' ? language : 'cs');
+  var provider = language === 'en' ? 'Provider: Monika Filipová, sole trader' : language === 'de' ? 'Anbieterin: Monika Filipová, Einzelunternehmerin' : 'Poskytovatelka: Monika Filipová, OSVČ';
+  var terms = language === 'en' ? 'Booking terms' : language === 'de' ? 'Buchungsbedingungen' : 'Rezervační podmínky';
+  var privacy = language === 'en' ? 'Privacy information' : language === 'de' ? 'Datenschutzinformationen' : 'Ochrana osobních údajů';
+  return provider + ', Zdislavická 725/12, 142 00 Praha 12\n' + terms + ': ' + base + 'rezervacni-a-storno-podminky.html' + query +
+    '\n' + privacy + ': ' + base + 'ochrana-osobnich-udaju.html' + query;
+}
+
+function withDirectLegalInfo_(body, language) {
+  var footer = emailFooter_(language), marker = '\n\n' + footer;
+  return body.indexOf(marker) >= 0 ? body.replace(marker, '\n\n' + directLegalInfo_(language) + marker) : body + '\n\n' + directLegalInfo_(language);
 }
 
 function confirmationEmail_(info) {
@@ -1256,6 +1273,9 @@ function sendLifecycleEmail_(ev, meta, stage, manual, actor) {
     var mail = lifecycleEmailBody_(ev, meta, stage);
     if (!mail) return { ok: false, error: 'stage' };
     var language = reservationLanguage_(meta);
+    if ((stage === 'deposit' || stage === 'balance') &&
+        Utilities.formatDate(ev.getStartTime(), getCal().getTimeZone(), 'yyyy-MM-dd') >= '2027-01-03')
+      mail.body = withDirectLegalInfo_(mail.body, language);
     var qr = (stage === 'deposit' || stage === 'balance') ? createPaymentQr_(settings.bankAccount, stage === 'deposit' ? Math.max(0, Number(meta.pricing.deposit || 0) - totalPaid_(meta)) : Math.max(0, Number(meta.pricing.total || 0) - totalPaid_(meta)), meta.reservationNumber, language) : null;
     var emailOptions = { to: meta.email, replyTo: OWNER, name: 'Apartmán 17', subject: mail.subject, body: mail.body };
     if (qr) {

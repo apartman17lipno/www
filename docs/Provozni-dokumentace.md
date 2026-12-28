@@ -89,3 +89,11 @@ TEST a PROD používají stejný kód. Liší se výběrem backendu, kalendáře
 Verze `Code.gs` v GitHubu ověřuje ID token přes Google `tokeninfo`. Google tento endpoint označuje za nástroj pro ladění a upozorňuje na možné omezení požadavků či výpadky; při opakovaných chybách přihlášení zkontrolujte běhy v Apps Scriptu a aktuální nasazení. [Dokumentace endpointu](https://developers.google.com/identity/openid-connect/reference#tokeninfo)
 
 Soukromé klíče, tokeny a hesla (včetně deploy key pro zrcadlení) se neukládají do repozitáře ani do dokumentace; patří do GitHub Secrets, případně do Script Properties.
+
+# Právní údaje poskytovatelů
+
+Přímé pobyty od 3. 1. 2027 jsou vedeny na Moniku Filipovou, OSVČ. Po přidělení IČO doplňte údaje na stránce ochrany osobních údajů, v rezervačních podmínkách a v textech `assets/legal.js` a `google-apps-script/Code.gs`. Před zahájením provozu ověřte vznik oprávnění a správnost sídla.
+
+Pro pobyty směrované do Trevlixu je poskytovatelem SMART DESK s.r.o., IČO 30269156. Rozdělení rezervací se nadále řídí pravidly období v administraci. Smíšený termín vyžaduje individuální posouzení před potvrzením hostovi.
+
+Před zveřejněním ověřte skutečné doby uchování údajů, smluvní vztahy s poskytovateli služeb, cookies a způsob přijetí podmínek hostem. Zásady ochrany osobních údajů musí odpovídat skutečnému provozu.
